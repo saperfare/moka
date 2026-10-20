@@ -21,7 +21,9 @@ struct CaffeineBarApp: App {
 final class SleepState: ObservableObject {
     @Published var awake = false
     @Published var error: String?
+    @AppStorage("darkOnLid") var darkOnLid = true
     private var timer: Timer?
+    private var lidWasClosed = false
 
     init() {
         refresh()
@@ -33,6 +35,14 @@ final class SleepState: ObservableObject {
         let out = run("/usr/bin/pmset", ["-g"]).out
         let line = out.split(separator: "\n").first { $0.contains("SleepDisabled") }
         awake = line?.split(whereSeparator: \.isWhitespace).last == "1"
+
+        // Lid just closed while awake: turn the display off, the system keeps running
+        let lidClosed = run("/usr/sbin/ioreg", ["-r", "-k", "AppleClamshellState", "-d", "4"]).out
+            .contains("\"AppleClamshellState\" = Yes")
+        if lidClosed && !lidWasClosed && awake && darkOnLid {
+            _ = run("/usr/bin/pmset", ["displaysleepnow"])
+        }
+        lidWasClosed = lidClosed
     }
 
     func set(_ on: Bool) {
@@ -76,6 +86,8 @@ struct Panel: View {
             if let e = state.error {
                 Text(e).font(.caption).foregroundStyle(.red)
             }
+            Toggle("Schermo spento a coperchio chiuso", isOn: $state.darkOnLid)
+                .toggleStyle(.switch).controlSize(.small)
             Divider()
             Toggle("Avvia al login", isOn: $atLogin)
                 .toggleStyle(.switch).controlSize(.small)
