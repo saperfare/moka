@@ -20,6 +20,14 @@ Menu bar toggle for macOS that keeps the Mac running with the lid closed (`pmset
    echo "$USER ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1" | sudo tee /etc/sudoers.d/pmset >/dev/null && sudo chmod 440 /etc/sudoers.d/pmset && sudo visudo -cf /etc/sudoers.d/pmset
    ```
 
+## Use it from Claude (MCP)
+
+The app is also an MCP server over stdio, with two tools: `moka_status` and `moka_set` (`rest`, `awake`, `dark`).
+
+```sh
+claude mcp add --scope user moka -- ~/Applications/Moka.app/Contents/MacOS/Moka --mcp
+```
+
 ## Build from source
 
 The animation frames are in `art/frames`. To redo them: `blender -b -P art/moka.py -- "$PWD/art/frames"`.

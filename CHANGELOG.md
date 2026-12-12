@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6 (2026-12-12)
+- MCP server built into the app (`Moka --mcp`): tools `moka_status` and `moka_set` (rest, awake, dark), no dependencies
+
 ## 1.5 (2026-12-12)
 - "Al buio" waits 5 seconds before dimming: countdown in the panel, click again to cancel; the Mac is kept awake from the first second
 

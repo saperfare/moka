@@ -17,7 +17,7 @@ cat > $app/Contents/Info.plist <<EOF
   <key>CFBundleIdentifier</key><string>com.gengiord.moka</string>
   <key>CFBundleName</key><string>Moka</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.5</string>
+  <key>CFBundleShortVersionString</key><string>1.6</string>
   <key>CFBundleIconFile</key><string>Moka</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
@@ -25,7 +25,7 @@ cat > $app/Contents/Info.plist <<EOF
 EOF
 codesign --force --sign - $app
 mkdir -p ~/Applications
-pkill -x Moka || true
+pkill -f 'Moka.app/Contents/MacOS/Moka$' || true  # the app only, not its --mcp servers
 rm -rf ~/Applications/Moka.app && cp -R $app ~/Applications/
 open ~/Applications/Moka.app
 echo "installed: ~/Applications/Moka.app"

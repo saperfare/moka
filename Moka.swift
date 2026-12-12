@@ -11,6 +11,7 @@ enum Main {
         // Used by build.sh to draw the app icon, and to check the panel without opening it
         if let i = args.firstIndex(of: "--iconset"), i + 1 < args.count { return Render.iconset(args[i + 1]) }
         if let i = args.firstIndex(of: "--preview"), i + 1 < args.count { return Render.previews(args[i + 1]) }
+        if args.contains("--mcp") { return MCP.serve() }
         MokaApp.main()
     }
 }
@@ -29,7 +30,7 @@ struct MokaApp: App {
     }
 }
 
-enum Mode: CaseIterable {
+enum Mode: String, CaseIterable {
     case rest, awake, dark
 
     var title: String {
@@ -119,18 +120,19 @@ final class SleepState: ObservableObject {
             UserDefaults.standard.set(true, forKey: "loginRegistered")
         }
         refresh()
+        MCP.listen { [weak self] m in
+            if m == .dark && self?.countdown != nil { return }  // a repeated request must not cancel
+            self?.select(m)
+        }
         // ponytail: polling every 3s, catches changes made from the terminal too
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.refresh() }
     }
 
     func refresh() {
-        let out = run("/usr/bin/pmset", ["-g"]).out
-        let line = out.split(separator: "\n").first { $0.contains("SleepDisabled") }
-        awake = line?.split(whereSeparator: \.isWhitespace).last == "1"
+        awake = Self.readAwake()
 
         // Lid closed while awake: brightness to 0 (no display sleep, so no screen lock); restore on open
-        let lidClosed = run("/usr/sbin/ioreg", ["-r", "-k", "AppleClamshellState", "-d", "4"]).out
-            .contains("\"AppleClamshellState\" = Yes")
+        let lidClosed = Self.readLidClosed()
         if lidClosed && !lidWasClosed && awake && darkOnLid, let b = Brightness.get(), b > 0 {
             savedBrightness = b
             Brightness.set(0)
@@ -162,12 +164,22 @@ final class SleepState: ObservableObject {
 
     func set(_ on: Bool) {
         if !on && dark { setDark(false) }
-        let r = run("/usr/bin/sudo", ["-n", "/usr/bin/pmset", "-a", "disablesleep", on ? "1" : "0"])
+        let r = Self.run("/usr/bin/sudo", ["-n", "/usr/bin/pmset", "-a", "disablesleep", on ? "1" : "0"])
         error = r.status == 0 ? nil : "Regola sudo mancante (/etc/sudoers.d/pmset)"
         refresh()
     }
 
-    private func run(_ path: String, _ args: [String]) -> (out: String, status: Int32) {
+    static func readAwake() -> Bool {
+        run("/usr/bin/pmset", ["-g"]).out.split(separator: "\n").first { $0.contains("SleepDisabled") }?
+            .split(whereSeparator: \.isWhitespace).last == "1"
+    }
+
+    static func readLidClosed() -> Bool {
+        run("/usr/sbin/ioreg", ["-r", "-k", "AppleClamshellState", "-d", "4"]).out.contains("\"AppleClamshellState\" = Yes")
+    }
+
+    @discardableResult
+    static func run(_ path: String, _ args: [String]) -> (out: String, status: Int32) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: path)
         p.arguments = args
@@ -177,6 +189,85 @@ final class SleepState: ObservableObject {
         do { try p.run() } catch { return ("", -1) }
         p.waitUntilExit()
         return (String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self), p.terminationStatus)
+    }
+}
+
+/// `Moka --mcp`: MCP server over stdio. It never changes anything itself: it asks the menu bar app, then reads the real state.
+enum MCP {
+    private static let channel = Notification.Name("com.gengiord.moka.select")
+
+    static func listen(_ handler: @escaping (Mode) -> Void) {
+        DistributedNotificationCenter.default().addObserver(forName: channel, object: nil, queue: .main) { n in
+            (n.object as? String).flatMap(Mode.init(rawValue:)).map(handler)
+        }
+    }
+
+    private static let modeHelp = "rest: normal sleep when the lid closes. awake: keeps running with the lid closed. dark: like awake, and the screen brightness goes to 0 after a 5 second countdown."
+    private static let tools: [[String: Any]] = [
+        ["name": "moka_status", "description": "Current mode of the Mac (rest, awake, dark), lid state and screen brightness.",
+         "inputSchema": ["type": "object", "properties": [String: Any]()], "annotations": ["readOnlyHint": true]],
+        ["name": "moka_set", "description": "Set whether the Mac stays awake with the lid closed. \(modeHelp)",
+         "inputSchema": ["type": "object", "required": ["mode"],
+                         "properties": ["mode": ["type": "string", "enum": Mode.allCases.map(\.rawValue)]]],
+         "annotations": ["destructiveHint": false, "idempotentHint": true]],
+    ]
+
+    static func serve() {
+        while let line = readLine() {
+            guard let msg = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+                  let id = msg["id"], let method = msg["method"] as? String else { continue }  // notifications need no reply
+            let params = msg["params"] as? [String: Any] ?? [:]
+            var reply: [String: Any] = ["jsonrpc": "2.0", "id": id]
+            switch method {
+            case "initialize":
+                reply["result"] = ["protocolVersion": "2025-11-25", "capabilities": ["tools": [String: Any]()],
+                                   "serverInfo": ["name": "moka", "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "dev"]]
+            case "ping": reply["result"] = [String: Any]()
+            case "tools/list": reply["result"] = ["tools": tools]
+            case "tools/call":
+                let (text, ok) = call(params["name"] as? String, params["arguments"] as? [String: Any] ?? [:])
+                reply["result"] = ["content": [["type": "text", "text": text]], "isError": !ok]
+            default: reply["error"] = ["code": -32601, "message": "Method not found: \(method)"]
+            }
+            let data = try! JSONSerialization.data(withJSONObject: reply)
+            FileHandle.standardOutput.write(data + Data("\n".utf8))
+        }
+    }
+
+    private static func call(_ tool: String?, _ args: [String: Any]) -> (String, Bool) {
+        switch tool {
+        case "moka_status": return (status(), true)
+        case "moka_set":
+            guard let m = (args["mode"] as? String).flatMap(Mode.init(rawValue:)) else { return ("mode must be rest, awake or dark", false) }
+            if !appRunning {
+                SleepState.run("/usr/bin/open", ["-g", Bundle.main.bundlePath])
+                Thread.sleep(forTimeInterval: 2)
+            }
+            DistributedNotificationCenter.default().postNotificationName(channel, object: m.rawValue, userInfo: nil, deliverImmediately: true)
+            for _ in 0..<8 {  // up to 2 s for the app to apply it
+                Thread.sleep(forTimeInterval: 0.25)
+                let now = current()
+                if m == .dark && now == .awake { return ("awake now, screen goes dark in 5 seconds", true) }
+                if now == m { return (status(), true) }
+            }
+            return ("Moka did not switch to \(m.rawValue). Check that the app is running and the sudo rule is installed. \(status())", false)
+        default: return ("Unknown tool", false)
+        }
+    }
+
+    /// The server process has the same executable: only the one without --mcp is the app.
+    private static var appRunning: Bool {
+        SleepState.run("/usr/bin/pgrep", ["-f", "Moka.app/Contents/MacOS/Moka$"]).status == 0
+    }
+
+    private static func current() -> Mode {
+        guard SleepState.readAwake() else { return .rest }
+        return (Brightness.get() ?? 1) < 0.01 ? .dark : .awake
+    }
+
+    private static func status() -> String {
+        let b = Brightness.get().map { "\(Int(($0 * 100).rounded()))%" } ?? "unknown"
+        return "mode: \(current().rawValue), lid: \(SleepState.readLidClosed() ? "closed" : "open"), brightness: \(b)"
     }
 }
 
