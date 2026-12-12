@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4 (2026-12-12)
+- Soft 3D moka, modelled and rendered in Blender (`art/moka.py`): lid bouncing, steam, coffee and flames in a 2 s loop
+- Hops on every mode change; same 3D moka in the app icon
+
 ## 1.3.1 (2026-12-12)
 - "Buio quando chiudi" is active only in Sveglio, the one mode where it has an effect
 

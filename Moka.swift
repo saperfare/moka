@@ -202,12 +202,8 @@ struct Hero: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            ZStack(alignment: .bottom) {
-                if mode != .rest { Steam().frame(width: 34, height: 26).offset(x: -3, y: -62) }
-                MokaPicture().frame(width: 68, height: 68)
-            }
-            .frame(width: 72, height: 92, alignment: .bottom)
+        HStack(spacing: 6) {
+            MokaFilm(mode: mode).frame(width: 112, height: 112)
             VStack(alignment: .leading, spacing: 3) {
                 Text(mode.headline).font(.system(size: 16, weight: .semibold, design: .rounded))
                 Text(mode.detail).font(.system(size: 12)).opacity(0.85)
@@ -216,7 +212,7 @@ struct Hero: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 12).padding(.vertical, 10)
+        .padding(.leading, 4).padding(.trailing, 12).padding(.vertical, 4)
         .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: .rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)
@@ -281,31 +277,44 @@ struct QuitButton: View {
     }
 }
 
-/// Three wisps rising from the spout; still when Reduce Motion is on.
-struct Steam: View {
+/// 3D moka rendered in Blender (art/moka.py): a still at rest, a 2 s loop on the stove otherwise.
+/// Hops on every mode change; with Reduce Motion it stays on one frame.
+struct MokaFilm: View {
+    let mode: Mode
     @Environment(\.accessibilityReduceMotion) private var still
 
+    static let rest = load("rest")
+    static let loop = (0..<48).map { load(String(format: "loop-%02d", $0)) }
+    static func load(_ name: String) -> NSImage {
+        Bundle.main.url(forResource: name, withExtension: "png").flatMap(NSImage.init(contentsOf:)) ?? NSImage()
+    }
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { tl in
-            Canvas { ctx, size in
-                let t = still ? 0.8 : tl.date.timeIntervalSinceReferenceDate
-                for i in 0..<3 {
-                    let x = size.width * (0.22 + 0.28 * Double(i))
-                    var p = Path()
-                    for step in 0...20 {
-                        let k = Double(step) / 20
-                        let pt = CGPoint(x: x + sin(k * 5 + t * 2 + Double(i) * 1.7) * 2.6 * k, y: size.height * (1 - k))
-                        step == 0 ? p.move(to: pt) : p.addLine(to: pt)
-                    }
-                    let fade = 0.55 + 0.25 * sin(t * 1.6 + Double(i) * 2)
-                    ctx.stroke(p, with: .linearGradient(Gradient(colors: [.white.opacity(fade), .white.opacity(0)]),
-                                                        startPoint: CGPoint(x: 0, y: size.height), endPoint: .zero),
-                               style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
-                }
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: still || mode == .rest)) { tl in
+            let frame = still ? 6 : Int(tl.date.timeIntervalSinceReferenceDate * 24) % Self.loop.count
+            Image(nsImage: mode == .rest ? Self.rest : Self.loop[frame])
+                .resizable().interpolation(.high).scaledToFit()
+                .colorMultiply(mode == .dark ? Color(red: 0.72, green: 0.74, blue: 1) : .white)
+        }
+        .keyframeAnimator(initialValue: Hop(), trigger: still ? .rest : mode) { view, hop in
+            view.scaleEffect(x: 2 - hop.squash, y: hop.squash, anchor: .bottom).offset(y: hop.lift)
+        } keyframes: { _ in
+            KeyframeTrack(\.squash) {
+                CubicKeyframe(0.86, duration: 0.10)
+                CubicKeyframe(1.10, duration: 0.14)
+                CubicKeyframe(0.94, duration: 0.14)
+                SpringKeyframe(1, duration: 0.35, spring: .bouncy)
+            }
+            KeyframeTrack(\.lift) {
+                CubicKeyframe(0, duration: 0.10)
+                CubicKeyframe(-7, duration: 0.14)
+                CubicKeyframe(0, duration: 0.14)
             }
         }
         .accessibilityHidden(true)
     }
+
+    private struct Hop { var squash = 1.0; var lift = 0.0 }
 }
 
 extension Color {
@@ -325,7 +334,7 @@ extension View {
     }
 }
 
-// MARK: - Moka drawing, one geometry for menu bar, panel and app icon (24 x 24 grid, y down)
+// MARK: - Moka drawing, menu bar glyph (24 x 24 grid, y down)
 
 enum MokaArt {
     private static func poly(_ pts: [(Double, Double)]) -> Path {
@@ -380,38 +389,12 @@ enum MokaArt {
     }
 }
 
-/// Faceted aluminium moka for the panel and the app icon.
-struct MokaPicture: View {
-    var body: some View {
-        Canvas { ctx, size in
-            ctx.scaleBy(x: size.width / 24, y: size.height / 24)
-            let black = Color(red: 0.12, green: 0.10, blue: 0.10)
-            let metal = Gradient(stops: [
-                .init(color: Color(white: 0.66), location: 0), .init(color: Color(white: 0.97), location: 0.3),
-                .init(color: Color(white: 0.82), location: 0.55), .init(color: Color(white: 0.52), location: 1)])
-            let shade = GraphicsContext.Shading.linearGradient(metal, startPoint: CGPoint(x: 6, y: 0), endPoint: CGPoint(x: 17, y: 0))
-            ctx.stroke(MokaArt.handle, with: .color(.white.opacity(0.28)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            ctx.stroke(MokaArt.handle, with: .color(black), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            ctx.fill(MokaArt.knob, with: .color(black))
-            for p in [MokaArt.lid, MokaArt.top, MokaArt.base] { ctx.fill(p, with: shade) }
-            ctx.fill(MokaArt.belt, with: .color(Color(white: 0.24)))
-            // Facet edges, as on the real eight sided pot
-            var edges = Path()
-            for (x1, y1, x2, y2) in [(10.2, 7.1, 10.4, 13.2), (13.6, 7.1, 13.0, 13.2), (10.5, 16.1, 9.9, 22.4), (12.9, 16.1, 13.5, 22.4)] {
-                edges.move(to: CGPoint(x: x1, y: y1)); edges.addLine(to: CGPoint(x: x2, y: y2))
-            }
-            ctx.stroke(edges, with: .color(.black.opacity(0.22)), lineWidth: 0.25)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 struct AppIcon: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 185, style: .continuous)
             .fill(LinearGradient(colors: [Color(red: 0.93, green: 0.55, blue: 0.24), Color(red: 0.47, green: 0.20, blue: 0.09)],
                                  startPoint: .top, endPoint: .bottom))
-            .overlay(MokaPicture().frame(width: 600, height: 600).shadow(color: .black.opacity(0.35), radius: 24, y: 16).offset(x: -6))
+            .overlay(Image(nsImage: MokaFilm.load("icon")).resizable().frame(width: 860, height: 860).shadow(color: .black.opacity(0.3), radius: 20, y: 14).offset(x: -14, y: 14))
             .frame(width: 824, height: 824)
             .frame(width: 1024, height: 1024)
     }

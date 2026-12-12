@@ -22,6 +22,8 @@ Menu bar toggle for macOS that keeps the Mac running with the lid closed (`pmset
 
 ## Build from source
 
+The animation frames are in `art/frames`. To redo them: `blender -b -P art/moka.py -- "$PWD/art/frames"`.
+
 ```sh
 ./build.sh   # compiles with swiftc, installs to ~/Applications and launches
 ```
