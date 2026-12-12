@@ -1,18 +1,19 @@
-# CaffeineBar
+# Moka
 
 Menu bar toggle for macOS that keeps the Mac running with the lid closed (`pmset disablesleep`).
 
-- Cup icon in the menu bar: filled = awake with lid closed, empty = normal sleep
-- Native glass panel with a switch
+- Moka pot icon in the menu bar: outline = normal sleep, full = awake with lid closed, full with moon = dark mode
+- Native panel with three modes: Riposo (sleep), Sveglio (awake), Al buio (awake, brightness 0)
 - Optional: brightness to 0 when the lid closes, restored when it opens (no display sleep, no lock screen)
-- Launch at login switch
+- Dark mode: awake plus brightness 0 right away; pick another mode or press the brightness keys to get the screen back
+- Starts at login by default, with a switch to turn it off
 
 ## Install
 
-1. Download `CaffeineBar.zip` from Releases, unzip, move `CaffeineBar.app` to Applications.
+1. Download `Moka.zip` from Releases, unzip, move `Moka.app` to Applications.
 2. The app is not notarized: right click on it, **Open**, confirm. Or:
    ```sh
-   xattr -dr com.apple.quarantine /Applications/CaffeineBar.app
+   xattr -dr com.apple.quarantine /Applications/Moka.app
    ```
 3. One-time setup so the switch works without a password (allows only these two exact commands):
    ```sh
