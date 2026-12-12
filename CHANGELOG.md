@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7 (2026-12-12)
+- Al buio: night sky behind the moka, with twinkling stars, crescent moon and a shooting star; night falls during the countdown
+- Sveglio: breathing stove glow and sparks
+- Selection slides between modes, icons bounce, buttons react to the press, ring around Annulla during the countdown, the moka hops on hover
+
 ## 1.6 (2026-12-12)
 - MCP server built into the app (`Moka --mcp`): tools `moka_status` and `moka_set` (rest, awake, dark), no dependencies
 

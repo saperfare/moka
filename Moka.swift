@@ -274,19 +274,24 @@ enum MCP {
 struct Panel: View {
     @ObservedObject var state: SleepState
     @State private var atLogin = SMAppService.mainApp.status == .enabled
+    @Namespace private var pill
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         VStack(spacing: 12) {
             Hero(mode: state.mode, countdown: state.countdown)
-            HStack(spacing: 6) {
+            HStack(spacing: 2) {
                 ForEach(Mode.allCases, id: \.self) { m in
-                    ModeButton(mode: m, selected: state.mode == m, countdown: m == .dark ? state.countdown : nil) { state.select(m) }
+                    ModeButton(mode: m, selected: state.mode == m, counting: m == .dark && state.countdown != nil, pill: pill) { state.select(m) }
                 }
             }
+            .padding(3)
+            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
             if let e = state.error {
                 Label(e, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
             }
             VStack(spacing: 0) {
                 OptionRow(symbol: "laptopcomputer", title: "Buio quando chiudi", isOn: $state.darkOnLid)
@@ -302,8 +307,8 @@ struct Panel: View {
         }
         .padding(12)
         .frame(width: 288)
-        .animation(.easeOut(duration: 0.25), value: state.mode)
-        .animation(.easeOut(duration: 0.25), value: state.countdown)
+        .animation(still ? nil : .spring(duration: 0.38, bounce: 0.22), value: state.mode)
+        .animation(still ? nil : .easeInOut(duration: 0.6), value: state.countdown)
     }
 }
 
@@ -311,12 +316,9 @@ struct Hero: View {
     let mode: Mode
     let countdown: Int?
 
-    private var colors: [Color] {
-        switch mode {
-        case .rest: [Color(white: 0.42), Color(white: 0.30)]
-        case .awake: [Color(red: 0.80, green: 0.42, blue: 0.16), Color(red: 0.42, green: 0.19, blue: 0.09)]
-        case .dark: [Color(red: 0.19, green: 0.18, blue: 0.36), Color(red: 0.06, green: 0.06, blue: 0.14)]
-        }
+    /// 0 = day, 1 = night. Night falls second by second during the countdown.
+    private var night: Double {
+        mode == .dark ? 1 : countdown.map { Double(5 - $0) / 5 } ?? 0
     }
 
     var body: some View {
@@ -324,43 +326,178 @@ struct Hero: View {
             MokaFilm(mode: mode).frame(width: 112, height: 112)
             VStack(alignment: .leading, spacing: 3) {
                 Text(countdown.map { "Al buio fra \($0)" } ?? mode.headline)
-                    .contentTransition(.numericText(countsDown: true)).font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .contentTransition(.numericText(countsDown: true))
+                    .font(.system(size: 16, weight: .semibold, design: .rounded)).monospacedDigit()
                 Text(countdown == nil ? mode.detail : "Poi lo schermo si spegne, il Mac lavora").font(.system(size: 12)).opacity(0.85)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .id(countdown == nil ? mode.rawValue : "countdown")
+            .transition(.blurReplace)
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
         .padding(.leading, 4).padding(.trailing, 12).padding(.vertical, 4)
-        .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: .rect(cornerRadius: 14))
+        .background {
+            ZStack {
+                gradient(Color(white: 0.42), Color(white: 0.30))
+                ZStack {
+                    gradient(Color(red: 0.80, green: 0.42, blue: 0.16), Color(red: 0.42, green: 0.19, blue: 0.09))
+                    Embers()
+                }
+                .opacity(mode == .rest ? 0 : 1)
+                ZStack {
+                    gradient(Color(red: 0.05, green: 0.06, blue: 0.17), Color(red: 0.22, green: 0.17, blue: 0.40))
+                    NightSky()
+                }
+                .opacity(night)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)
+    }
+
+    private func gradient(_ a: Color, _ b: Color) -> LinearGradient {
+        LinearGradient(colors: [a, b], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+/// Fixed pseudo random numbers in 0..<1, so that stars and embers keep their place between frames.
+private func noise(_ i: Int, _ salt: Int) -> Double {
+    let x = sin(Double(i * 127 + salt * 311)) * 43758.5453
+    return x - x.rounded(.down)
+}
+
+/// Twinkling stars, a crescent moon and a shooting star every 8 seconds.
+struct NightSky: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: still)) { tl in
+            let t = still ? 1 : tl.date.timeIntervalSinceReferenceDate
+            Canvas { c, size in
+                for i in 0..<46 {
+                    let p = CGPoint(x: noise(i, 1) * size.width, y: noise(i, 2) * size.height)
+                    let twinkle = 0.5 + 0.5 * sin(t * (0.8 + noise(i, 3) * 1.8) + noise(i, 4) * 6.28)
+                    let radius = 0.45 + pow(noise(i, 5), 3) * 1.1
+                    let dim = p.x > 115 && p.y > 34 && p.y < 90 ? 0.35 : 1  // quieter behind the text
+                    c.opacity = (0.25 + 0.75 * twinkle) * dim
+                    c.fill(Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)), with: .color(.white))
+                    if radius > 1.1 && dim == 1 {  // the biggest ones sparkle
+                        let arm = 2.2 + 2.2 * twinkle
+                        var cross = Path()
+                        cross.move(to: CGPoint(x: p.x - arm, y: p.y)); cross.addLine(to: CGPoint(x: p.x + arm, y: p.y))
+                        cross.move(to: CGPoint(x: p.x, y: p.y - arm)); cross.addLine(to: CGPoint(x: p.x, y: p.y + arm))
+                        c.stroke(cross, with: .color(.white.opacity(0.7)), lineWidth: 0.5)
+                    }
+                }
+                c.opacity = 1
+                let moon = CGPoint(x: size.width - 24, y: 21)
+                c.fill(Path(ellipseIn: CGRect(x: moon.x - 26, y: moon.y - 26, width: 52, height: 52)),
+                       with: .radialGradient(Gradient(colors: [.white.opacity(0.22), .clear]), center: moon, startRadius: 4, endRadius: 26))
+                c.drawLayer { l in
+                    l.fill(Path(ellipseIn: CGRect(x: moon.x - 9, y: moon.y - 9, width: 18, height: 18)), with: .color(Color(red: 1, green: 0.95, blue: 0.82)))
+                    l.blendMode = .destinationOut
+                    l.fill(Path(ellipseIn: CGRect(x: moon.x - 13.5, y: moon.y - 11.5, width: 17, height: 17)), with: .color(.black))
+                }
+                let cycle = t.truncatingRemainder(dividingBy: 8) / 0.8
+                if cycle < 1 && !still {
+                    let head = CGPoint(x: size.width * (0.42 + 0.36 * cycle), y: 6 + 24 * cycle)
+                    let tail = CGPoint(x: head.x - 30, y: head.y - 8)
+                    c.opacity = sin(cycle * .pi)
+                    c.stroke(Path { $0.move(to: tail); $0.addLine(to: head) },
+                             with: .linearGradient(Gradient(colors: [.clear, .white]), startPoint: tail, endPoint: head),
+                             style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                }
+            }
+        }
+    }
+}
+
+/// Glow of the stove, breathing, with a few sparks going up.
+struct Embers: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: still)) { tl in
+            let t = still ? 1 : tl.date.timeIntervalSinceReferenceDate
+            Canvas { c, size in
+                let fire = CGPoint(x: 60, y: size.height - 14)
+                let glow = 88 + 8 * sin(t * 2.6)
+                c.fill(Path(CGRect(origin: .zero, size: size)),
+                       with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.72, blue: 0.32).opacity(0.6), .clear]),
+                                             center: fire, startRadius: 0, endRadius: glow))
+                for i in 0..<12 where !still {
+                    let life = (t / (2.4 + noise(i, 7) * 2) + noise(i, 8)).truncatingRemainder(dividingBy: 1)
+                    let x = fire.x + (noise(i, 9) - 0.5) * 110 + sin(t * 1.5 + Double(i)) * 5
+                    let r = 1.3 * (1 - life * 0.6)
+                    c.opacity = sin(life * .pi) * 0.85
+                    c.fill(Path(ellipseIn: CGRect(x: x - r, y: size.height * (1 - life) - r, width: r * 2, height: r * 2)),
+                           with: .color(Color(red: 1, green: 0.85, blue: 0.5)))
+                }
+            }
+        }
     }
 }
 
 struct ModeButton: View {
     let mode: Mode
     let selected: Bool
-    let countdown: Int?
+    let counting: Bool
+    let pill: Namespace.ID
     let action: () -> Void
     @State private var hover = false
+    @State private var bounce = 0
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 5) {
-                Image(systemName: countdown == nil ? mode.symbol : "xmark").font(.system(size: 15, weight: .medium)).frame(height: 18)
-                Text(countdown == nil ? mode.title : "Annulla").font(.system(size: 12, weight: selected ? .semibold : .regular))
+            VStack(spacing: 4) {
+                ZStack {
+                    if counting { CountdownRing() }
+                    Image(systemName: counting ? "xmark" : mode.symbol)
+                        .font(.system(size: counting ? 9 : 15, weight: counting ? .bold : .medium))
+                        .contentTransition(.symbolEffect(.replace))
+                        .symbolEffect(.bounce, value: bounce)
+                }
+                .frame(height: 22)
+                Text(counting ? "Annulla" : mode.title).font(.system(size: 12, weight: selected ? .semibold : .regular))
             }
-            .foregroundStyle(selected ? Color.coffee : .primary)
-            .frame(maxWidth: .infinity).padding(.vertical, 9)
-            .background(selected ? Color.coffee.opacity(0.16) : Color.primary.opacity(hover ? 0.11 : 0.05),
-                        in: .rect(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.coffee.opacity(selected ? 0.7 : 0), lineWidth: 1))
+            .foregroundStyle(selected || counting ? Color.coffee : .primary)
+            .frame(maxWidth: .infinity).padding(.vertical, 7)
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: 10).fill(Color.coffee.opacity(0.16))
+                        .strokeBorder(Color.coffee.opacity(0.7), lineWidth: 1)
+                        .matchedGeometryEffect(id: "pill", in: pill)
+                } else {
+                    RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(hover ? 0.08 : 0))
+                }
+            }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Press())
         .pointerOnHover($hover)
+        .animation(.easeOut(duration: 0.15), value: hover)
+        .onChange(of: selected) { _, on in if on { bounce += 1 } }
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Empties in the 5 seconds before the dark.
+struct CountdownRing: View {
+    @State private var left = 1.0
+    var body: some View {
+        Circle().stroke(Color.coffee.opacity(0.25), lineWidth: 2)
+            .overlay(Circle().trim(from: 0, to: left).stroke(Color.coffee, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90)))
+            .frame(width: 20, height: 20)
+            .onAppear { withAnimation(.linear(duration: 5)) { left = 0 } }
+    }
+}
+
+struct Press: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
     }
 }
 
@@ -373,13 +510,15 @@ struct OptionRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 20)
+            Image(systemName: symbol).foregroundStyle(isOn && enabled ? Color.coffee : .secondary).frame(width: 20)
             Text(title).font(.system(size: 12))
             Spacer(minLength: 4)
             Toggle(title, isOn: $isOn).toggleStyle(.switch).controlSize(.mini).labelsHidden().tint(.coffee)
         }
         .padding(.horizontal, 10).frame(height: 34)
         .opacity(enabled ? 1 : 0.4)
+        .animation(.easeOut(duration: 0.15), value: hover)
+        .animation(.easeOut(duration: 0.2), value: isOn)
         .background(Color.primary.opacity(hover && enabled ? 0.05 : 0), in: .rect(cornerRadius: 10))
         .contentShape(.rect)
         .onTapGesture { if enabled { isOn.toggle() } }
@@ -391,17 +530,18 @@ struct QuitButton: View {
     @State private var hover = false
     var body: some View {
         Button("Esci da Moka") { NSApp.terminate(nil) }
-            .buttonStyle(.plain).font(.system(size: 12))
+            .buttonStyle(Press()).font(.system(size: 12))
             .foregroundStyle(hover ? .primary : .secondary)
             .pointerOnHover($hover)
     }
 }
 
 /// 3D moka rendered in Blender (art/moka.py): a still at rest, a 2 s loop on the stove otherwise.
-/// Hops on every mode change; with Reduce Motion it stays on one frame.
+/// Hops on every mode change and when the pointer reaches it; with Reduce Motion it stays on one frame.
 struct MokaFilm: View {
     let mode: Mode
     @Environment(\.accessibilityReduceMotion) private var still
+    @State private var pokes = 0
 
     static let rest = load("rest")
     static let loop = (0..<48).map { load(String(format: "loop-%02d", $0)) }
@@ -416,7 +556,7 @@ struct MokaFilm: View {
                 .resizable().interpolation(.high).scaledToFit()
                 .colorMultiply(mode == .dark ? Color(red: 0.72, green: 0.74, blue: 1) : .white)
         }
-        .keyframeAnimator(initialValue: Hop(), trigger: still ? .rest : mode) { view, hop in
+        .keyframeAnimator(initialValue: Hop(), trigger: still ? "" : "\(mode)\(pokes)") { view, hop in
             view.scaleEffect(x: 2 - hop.squash, y: hop.squash, anchor: .bottom).offset(y: hop.lift)
         } keyframes: { _ in
             KeyframeTrack(\.squash) {
@@ -431,6 +571,7 @@ struct MokaFilm: View {
                 CubicKeyframe(0, duration: 0.14)
             }
         }
+        .onHover { if $0 { pokes += 1 } }
         .accessibilityHidden(true)
     }
 
@@ -550,7 +691,7 @@ enum Render {
                 }
                 VStack(spacing: 10) {
                     Image(nsImage: MokaArt.menuIcon(.awake)).foregroundStyle(.primary)
-                    Panel(state: SleepState(preview: .awake, countdown: 5))
+                    Panel(state: SleepState(preview: .awake, countdown: 2))
                 }
             }.padding(16).background(bg)
             let host = NSHostingView(rootView: view)
