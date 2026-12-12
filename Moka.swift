@@ -294,12 +294,17 @@ struct Panel: View {
                     .transition(.opacity)
             }
             VStack(spacing: 0) {
-                OptionRow(symbol: "laptopcomputer", title: "Buio quando chiudi", isOn: $state.darkOnLid)
-                    .disabled(state.mode != .awake)  // asleep or already dark: no effect
-                Divider().padding(.leading, 38)
+                if state.mode == .awake {  // asleep or already dark: no effect
+                    VStack(spacing: 0) {
+                        OptionRow(symbol: "laptopcomputer", title: "Buio quando chiudi", isOn: $state.darkOnLid)
+                        Divider().padding(.leading, 38)
+                    }
+                    .transition(.opacity)
+                }
                 OptionRow(symbol: "power", title: "Avvia al login", isOn: $atLogin)
             }
             .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+            .clipShape(.rect(cornerRadius: 10))
             .onChange(of: atLogin) { _, on in
                 try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
             }
@@ -506,23 +511,21 @@ struct OptionRow: View {
     let title: String
     @Binding var isOn: Bool
     @State private var hover = false
-    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(isOn && enabled ? Color.coffee : .secondary).frame(width: 20)
+            Image(systemName: symbol).foregroundStyle(isOn ? Color.coffee : .secondary).frame(width: 20)
             Text(title).font(.system(size: 12))
             Spacer(minLength: 4)
             Toggle(title, isOn: $isOn).toggleStyle(.switch).controlSize(.mini).labelsHidden().tint(.coffee)
         }
         .padding(.horizontal, 10).frame(height: 34)
-        .opacity(enabled ? 1 : 0.4)
         .animation(.easeOut(duration: 0.15), value: hover)
         .animation(.easeOut(duration: 0.2), value: isOn)
-        .background(Color.primary.opacity(hover && enabled ? 0.05 : 0), in: .rect(cornerRadius: 10))
+        .background(Color.primary.opacity(hover ? 0.05 : 0), in: .rect(cornerRadius: 10))
         .contentShape(.rect)
-        .onTapGesture { if enabled { isOn.toggle() } }
-        .pointerOnHover($hover, enabled: enabled)
+        .onTapGesture { isOn.toggle() }
+        .pointerOnHover($hover)
     }
 }
 
@@ -587,10 +590,10 @@ extension Color {
 }
 
 extension View {
-    func pointerOnHover(_ hover: Binding<Bool>, enabled: Bool = true) -> some View {
+    func pointerOnHover(_ hover: Binding<Bool>) -> some View {
         onHover { inside in
             hover.wrappedValue = inside
-            (inside && enabled ? NSCursor.pointingHand : NSCursor.arrow).set()
+            (inside ? NSCursor.pointingHand : NSCursor.arrow).set()
         }
     }
 }

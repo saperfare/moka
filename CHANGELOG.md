@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.1 (2026-12-12)
+- "Buio quando chiudi" is shown only in Sveglio
+
 ## 1.7 (2026-12-12)
 - Al buio: night sky behind the moka, with twinkling stars, crescent moon and a shooting star; night falls during the countdown
 - Sveglio: breathing stove glow and sparks
