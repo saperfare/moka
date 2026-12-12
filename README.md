@@ -5,7 +5,7 @@ Menu bar toggle for macOS that keeps the Mac running with the lid closed (`pmset
 - Moka pot icon in the menu bar: outline = normal sleep, full = awake with lid closed, full with moon = dark mode
 - Native panel with three modes: Riposo (sleep), Sveglio (awake), Al buio (awake, brightness 0)
 - Optional: brightness to 0 when the lid closes, restored when it opens (no display sleep, no lock screen)
-- Dark mode: awake plus brightness 0 right away; pick another mode or press the brightness keys to get the screen back
+- Dark mode: awake right away, brightness 0 after a 5 second countdown (click again to cancel); pick another mode or press the brightness keys to get the screen back
 - Starts at login by default, with a switch to turn it off
 
 ## Install

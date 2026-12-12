@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5 (2026-12-12)
+- "Al buio" waits 5 seconds before dimming: countdown in the panel, click again to cancel; the Mac is kept awake from the first second
+
 ## 1.4 (2026-12-12)
 - Soft 3D moka, modelled and rendered in Blender (`art/moka.py`): lid bouncing, steam, coffee and flames in a 2 s loop
 - Hops on every mode change; same 3D moka in the app icon

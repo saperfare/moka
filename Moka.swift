@@ -67,22 +67,47 @@ final class SleepState: ObservableObject {
     @Published var dark = false
     @Published var error: String?
     @AppStorage("darkOnLid") var darkOnLid = true
+    /// Seconds left before the screen goes dark, nil when no countdown is running
+    @Published var countdown: Int?
+    private var countdownTimer: Timer?
     private var timer: Timer?
     private var lidWasClosed = false
 
     var mode: Mode { dark ? .dark : awake ? .awake : .rest }
 
     func select(_ m: Mode) {
-        guard m != mode else { return }
+        let wasCounting = countdown != nil
+        stopCountdown()
+        guard m != mode, !(wasCounting && m == .dark) else { return }  // second click on Al buio cancels
         switch m {
         case .rest: set(false)
         case .awake: dark ? setDark(false) : set(true)
-        case .dark: setDark(true)
+        case .dark: startCountdown()
         }
     }
 
+    /// Awake at once (the lid can be closed meanwhile), dark after 5 seconds.
+    private func startCountdown() {
+        if !awake { set(true) }
+        guard awake else { return }
+        countdown = 5
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self, let left = self.countdown else { return }
+            if left > 1 { self.countdown = left - 1 } else { self.stopCountdown(); self.setDark(true) }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        countdownTimer = t
+    }
+
+    private func stopCountdown() {
+        countdownTimer?.invalidate()
+        countdownTimer = nil
+        countdown = nil
+    }
+
     /// Fixed state for rendered previews: no timer, no system calls.
-    init(preview m: Mode, error: String? = nil) {
+    init(preview m: Mode, error: String? = nil, countdown: Int? = nil) {
+        self.countdown = countdown
         awake = m != .rest
         dark = m == .dark
         self.error = error
@@ -161,10 +186,10 @@ struct Panel: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Hero(mode: state.mode)
+            Hero(mode: state.mode, countdown: state.countdown)
             HStack(spacing: 6) {
                 ForEach(Mode.allCases, id: \.self) { m in
-                    ModeButton(mode: m, selected: state.mode == m) { state.select(m) }
+                    ModeButton(mode: m, selected: state.mode == m, countdown: m == .dark ? state.countdown : nil) { state.select(m) }
                 }
             }
             if let e = state.error {
@@ -187,11 +212,13 @@ struct Panel: View {
         .padding(12)
         .frame(width: 288)
         .animation(.easeOut(duration: 0.25), value: state.mode)
+        .animation(.easeOut(duration: 0.25), value: state.countdown)
     }
 }
 
 struct Hero: View {
     let mode: Mode
+    let countdown: Int?
 
     private var colors: [Color] {
         switch mode {
@@ -205,8 +232,9 @@ struct Hero: View {
         HStack(spacing: 6) {
             MokaFilm(mode: mode).frame(width: 112, height: 112)
             VStack(alignment: .leading, spacing: 3) {
-                Text(mode.headline).font(.system(size: 16, weight: .semibold, design: .rounded))
-                Text(mode.detail).font(.system(size: 12)).opacity(0.85)
+                Text(countdown.map { "Al buio fra \($0)" } ?? mode.headline)
+                    .contentTransition(.numericText(countsDown: true)).font(.system(size: 16, weight: .semibold, design: .rounded))
+                Text(countdown == nil ? mode.detail : "Poi lo schermo si spegne, il Mac lavora").font(.system(size: 12)).opacity(0.85)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -222,14 +250,15 @@ struct Hero: View {
 struct ModeButton: View {
     let mode: Mode
     let selected: Bool
+    let countdown: Int?
     let action: () -> Void
     @State private var hover = false
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                Image(systemName: mode.symbol).font(.system(size: 15, weight: .medium)).frame(height: 18)
-                Text(mode.title).font(.system(size: 12, weight: selected ? .semibold : .regular))
+                Image(systemName: countdown == nil ? mode.symbol : "xmark").font(.system(size: 15, weight: .medium)).frame(height: 18)
+                Text(countdown == nil ? mode.title : "Annulla").font(.system(size: 12, weight: selected ? .semibold : .regular))
             }
             .foregroundStyle(selected ? Color.coffee : .primary)
             .frame(maxWidth: .infinity).padding(.vertical, 9)
@@ -427,6 +456,10 @@ enum Render {
                         Image(nsImage: MokaArt.menuIcon(m)).foregroundStyle(.primary)
                         Panel(state: SleepState(preview: m, error: m == .dark ? "Regola sudo mancante" : nil))
                     }
+                }
+                VStack(spacing: 10) {
+                    Image(nsImage: MokaArt.menuIcon(.awake)).foregroundStyle(.primary)
+                    Panel(state: SleepState(preview: .awake, countdown: 5))
                 }
             }.padding(16).background(bg)
             let host = NSHostingView(rootView: view)
