@@ -174,6 +174,7 @@ struct Panel: View {
             }
             VStack(spacing: 0) {
                 OptionRow(symbol: "laptopcomputer", title: "Buio quando chiudi", isOn: $state.darkOnLid)
+                    .disabled(state.mode != .awake)  // asleep or already dark: no effect
                 Divider().padding(.leading, 38)
                 OptionRow(symbol: "power", title: "Avvia al login", isOn: $atLogin)
             }
@@ -252,6 +253,7 @@ struct OptionRow: View {
     let title: String
     @Binding var isOn: Bool
     @State private var hover = false
+    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         HStack(spacing: 8) {
@@ -261,10 +263,11 @@ struct OptionRow: View {
             Toggle(title, isOn: $isOn).toggleStyle(.switch).controlSize(.mini).labelsHidden().tint(.coffee)
         }
         .padding(.horizontal, 10).frame(height: 34)
-        .background(Color.primary.opacity(hover ? 0.05 : 0), in: .rect(cornerRadius: 10))
+        .opacity(enabled ? 1 : 0.4)
+        .background(Color.primary.opacity(hover && enabled ? 0.05 : 0), in: .rect(cornerRadius: 10))
         .contentShape(.rect)
-        .onTapGesture { isOn.toggle() }
-        .pointerOnHover($hover)
+        .onTapGesture { if enabled { isOn.toggle() } }
+        .pointerOnHover($hover, enabled: enabled)
     }
 }
 
@@ -314,10 +317,10 @@ extension Color {
 }
 
 extension View {
-    func pointerOnHover(_ hover: Binding<Bool>) -> some View {
+    func pointerOnHover(_ hover: Binding<Bool>, enabled: Bool = true) -> some View {
         onHover { inside in
             hover.wrappedValue = inside
-            (inside ? NSCursor.pointingHand : NSCursor.arrow).set()
+            (inside && enabled ? NSCursor.pointingHand : NSCursor.arrow).set()
         }
     }
 }

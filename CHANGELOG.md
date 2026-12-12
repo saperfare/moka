@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1 (2026-12-12)
+- "Buio quando chiudi" is active only in Sveglio, the one mode where it has an effect
+
 ## 1.3 (2026-12-12)
 - Moka pot icon, drawn in vectors: menu bar (outline, full, full with moon) and app icon
 - New panel: status card with animated steam, three modes (Riposo, Sveglio, Al buio) instead of overlapping switches
