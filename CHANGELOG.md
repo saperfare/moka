@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.1 (2026-12-13)
+- Coffee gurgle sound when the pointer reaches the moka, in the app and on the site (`art/sfx.py` makes `art/gurgle.wav`)
+
 ## 1.8.0 (2026-12-13)
 - Renamed to mokabar: mokabar.app, executable `mokabar`, bundle id unchanged so settings are kept
 - Static landing page in `site/`, hosted on Vercel

@@ -546,6 +546,7 @@ struct MokaFilm: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var pokes = 0
 
+    static let gurgle = Bundle.main.url(forResource: "gurgle", withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
     static let rest = load("rest")
     static let loop = (0..<48).map { load(String(format: "loop-%02d", $0)) }
     static func load(_ name: String) -> NSImage {
@@ -574,7 +575,7 @@ struct MokaFilm: View {
                 CubicKeyframe(0, duration: 0.14)
             }
         }
-        .onHover { if $0 { pokes += 1 } }
+        .onHover { if $0 { pokes += 1; Self.gurgle?.stop(); Self.gurgle?.play() } }
         .accessibilityHidden(true)
     }
 

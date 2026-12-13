@@ -47,10 +47,10 @@
 <body>
 <main>
   <section class="hero">
-    <img src="moka.webp" alt="Una moka sul fornello">
+    <img src="moka.webp" alt="Una moka sul fornello" id="moka">
     <h1>mokabar</h1>
     <p class="lead">Il Mac resta sveglio anche con lo schermo chiuso. Una moka nella barra dei menu, tre modalità, un clic.</p>
-    <a class="btn" href="mokabar.zip" download>Scarica mokabar 1.8.0</a>
+    <a class="btn" href="mokabar.zip" download>Scarica mokabar 1.8.1</a>
     <p class="small">Mac con chip Apple (M1 o successivo), macOS 14 o più recente. Gratis.</p>
   </section>
 
@@ -80,6 +80,9 @@
 </main>
 <div class="toast" id="toast">Copiato</div>
 <script>
+  // browsers play sound only after the first click or key press on the page
+  const gurgle = new Audio("gurgle.wav"); gurgle.volume = 0.6;
+  document.getElementById("moka").addEventListener("mouseenter", () => { gurgle.currentTime = 0; gurgle.play().catch(() => {}); });
   const toast = document.getElementById('toast');
   document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
     await navigator.clipboard.writeText(b.parentElement.firstChild.textContent.trim());
