@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.2 (2026-12-13)
+- Hover sound is now a real moka pot gurgling (CC0 recording, BigSoundBank #0469) instead of the synthetic one
+
 ## 1.8.1 (2026-12-13)
 - Coffee gurgle sound when the pointer reaches the moka, in the app and on the site (`art/sfx.py` makes `art/gurgle.wav`)
 

@@ -38,6 +38,14 @@ The animation frames are in `art/frames`. To redo them: `blender -b -P art/moka.
 
 Requires macOS 14+ and Xcode command line tools. Brightness uses the private DisplayServices framework, so a future macOS update may break it.
 
+## Sound
+
+`art/gurgle.wav` is a 1.5 s cut of a real moka pot on a gas stove, "Italian coffee maker" #0469 by BigSoundBank (CC0): https://bigsoundbank.com/italian-coffee-maker-s0469.html
+
+```sh
+ffmpeg -ss 58 -t 1.5 -i 0469.wav -af "afade=t=in:d=0.03,afade=t=out:st=1.15:d=0.35,loudnorm=I=-20:TP=-2:LRA=7" -ar 44100 -ac 1 art/gurgle.wav
+```
+
 ## Landing page
 
 `site/` is the static download page, hosted on Vercel (account saperfare, project `moka`): https://mokabar.vercel.app
