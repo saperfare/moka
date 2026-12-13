@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 (2026-12-13)
+- Renamed to mokabar: mokabar.app, executable `mokabar`, bundle id unchanged so settings are kept
+- Static landing page in `site/`, hosted on Vercel
+
 ## 1.7.1 (2026-12-12)
 - "Buio quando chiudi" is shown only in Sveglio
 

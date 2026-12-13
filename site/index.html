@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moka, il Mac resta sveglio anche a schermo chiuso</title>
-<meta name="description" content="Moka è una piccola app per la barra dei menu del Mac: lo tiene acceso anche con lo schermo chiuso, così i lavori lunghi non si fermano.">
+<title>mokabar, il Mac resta sveglio anche a schermo chiuso</title>
+<meta name="description" content="mokabar è una piccola app per la barra dei menu del Mac: lo tiene acceso anche con lo schermo chiuso, così i lavori lunghi non si fermano.">
 <link rel="icon" href="icon.png">
 <style>
   :root { --bg:#17120f; --card:#211a16; --line:#352a23; --text:#f3ece6; --mute:#b3a59a; --accent:#f0a14a; }
@@ -48,9 +48,9 @@
 <main>
   <section class="hero">
     <img src="moka.webp" alt="Una moka sul fornello">
-    <h1>Moka</h1>
+    <h1>mokabar</h1>
     <p class="lead">Il Mac resta sveglio anche con lo schermo chiuso. Una moka nella barra dei menu, tre modalità, un clic.</p>
-    <a class="btn" href="Moka.zip" download>Scarica Moka 1.7.1</a>
+    <a class="btn" href="mokabar.zip" download>Scarica mokabar 1.8.0</a>
     <p class="small">Mac con chip Apple (M1 o successivo), macOS 14 o più recente. Gratis.</p>
   </section>
 
@@ -63,18 +63,18 @@
 
   <h2>Installazione</h2>
   <ol>
-    <li>Scarica lo zip, aprilo e sposta <b>Moka.app</b> nella cartella Applicazioni.</li>
+    <li>Scarica lo zip, aprilo e sposta <b>mokabar.app</b> nella cartella Applicazioni.</li>
     <li>L'app non è firmata con un certificato Apple. Apri il Terminale e incolla:
-      <div class="code">xattr -dr com.apple.quarantine /Applications/Moka.app<button class="copy">Copia</button></div></li>
+      <div class="code">xattr -dr com.apple.quarantine /Applications/mokabar.app<button class="copy">Copia</button></div></li>
     <li>Una volta sola, per cambiare modalità senza password. Il Terminale chiede la password del Mac e autorizza solo questi due comandi:
       <div class="code">echo "$USER ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1" | sudo tee /etc/sudoers.d/pmset &gt;/dev/null &amp;&amp; sudo chmod 440 /etc/sudoers.d/pmset &amp;&amp; sudo visudo -cf /etc/sudoers.d/pmset<button class="copy">Copia</button></div></li>
-    <li>Apri Moka: compare la moka nella barra dei menu.</li>
+    <li>Apri mokabar: compare la moka nella barra dei menu.</li>
   </ol>
   <p class="note">Rimetti Riposo prima di chiudere il Mac nello zaino: acceso in uno spazio chiuso scalda e consuma batteria.</p>
 
   <h2>Da Claude Code</h2>
-  <p>Moka è anche un server MCP: Claude può accenderla e spegnerla da solo durante i lavori lunghi.</p>
-  <div class="code">claude mcp add --scope user moka -- /Applications/Moka.app/Contents/MacOS/Moka --mcp<button class="copy">Copia</button></div>
+  <p>mokabar è anche un server MCP: Claude può accenderla e spegnerla da solo durante i lavori lunghi.</p>
+  <div class="code">claude mcp add --scope user moka -- /Applications/mokabar.app/Contents/MacOS/mokabar --mcp<button class="copy">Copia</button></div>
 
   <footer>Fatta con cura da saperfare</footer>
 </main>

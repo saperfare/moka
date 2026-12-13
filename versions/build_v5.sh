@@ -1,0 +1,31 @@
+#!/bin/zsh
+# Build Moka.app and install it in ~/Applications.
+set -e
+cd "${0:A:h}"
+app=$(mktemp -d)/Moka.app  # outside Desktop: iCloud xattrs break codesign
+mkdir -p $app/Contents/MacOS $app/Contents/Resources
+swiftc -O -target arm64-apple-macos14.0 -parse-as-library Moka.swift -o $app/Contents/MacOS/Moka
+cp art/frames/*.png $app/Contents/Resources/
+icons=${app:h}/Moka.iconset && mkdir -p $icons
+$app/Contents/MacOS/Moka --iconset $icons  # the app draws its own icon
+iconutil -c icns $icons -o $app/Contents/Resources/Moka.icns
+cat > $app/Contents/Info.plist <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>Moka</string>
+  <key>CFBundleIdentifier</key><string>com.gengiord.moka</string>
+  <key>CFBundleName</key><string>Moka</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.7.1</string>
+  <key>CFBundleIconFile</key><string>Moka</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+EOF
+codesign --force --sign - $app
+mkdir -p ~/Applications
+pkill -f 'Moka.app/Contents/MacOS/Moka$' || true  # the app only, not its --mcp servers
+rm -rf ~/Applications/Moka.app && cp -R $app ~/Applications/
+open ~/Applications/Moka.app
+echo "installed: ~/Applications/Moka.app"

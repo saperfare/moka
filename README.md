@@ -1,4 +1,4 @@
-# Moka
+# mokabar
 
 Menu bar toggle for macOS that keeps the Mac running with the lid closed (`pmset disablesleep`).
 
@@ -10,10 +10,10 @@ Menu bar toggle for macOS that keeps the Mac running with the lid closed (`pmset
 
 ## Install
 
-1. Download `Moka.zip` from Releases, unzip, move `Moka.app` to Applications.
+1. Download `mokabar.zip` from Releases, unzip, move `mokabar.app` to Applications.
 2. The app is not notarized: right click on it, **Open**, confirm. Or:
    ```sh
-   xattr -dr com.apple.quarantine /Applications/Moka.app
+   xattr -dr com.apple.quarantine /Applications/mokabar.app
    ```
 3. One-time setup so the switch works without a password (allows only these two exact commands):
    ```sh
@@ -25,7 +25,7 @@ Menu bar toggle for macOS that keeps the Mac running with the lid closed (`pmset
 The app is also an MCP server over stdio, with two tools: `moka_status` and `moka_set` (`rest`, `awake`, `dark`).
 
 ```sh
-claude mcp add --scope user moka -- ~/Applications/Moka.app/Contents/MacOS/Moka --mcp
+claude mcp add --scope user moka -- ~/Applications/mokabar.app/Contents/MacOS/mokabar --mcp
 ```
 
 ## Build from source
@@ -43,6 +43,6 @@ Requires macOS 14+ and Xcode command line tools. Brightness uses the private Dis
 `site/` is the static download page, hosted on Vercel (account saperfare, project `moka`): https://moka-woad-zeta.vercel.app
 
 ```sh
-ditto -c -k --keepParent ~/Applications/Moka.app site/Moka.zip   # zip is not in git
+ditto -c -k --keepParent ~/Applications/mokabar.app site/mokabar.zip   # zip is not in git
 cd site && vercel deploy --prod --yes
 ```

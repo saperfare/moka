@@ -24,7 +24,7 @@ struct MokaApp: App {
             Panel(state: state)
         } label: {
             Image(nsImage: MokaArt.menuIcon(state.mode))
-                .accessibilityLabel("Moka, \(state.mode.title)")
+                .accessibilityLabel("mokabar, \(state.mode.title)")
         }
         .menuBarExtraStyle(.window)
     }
@@ -250,14 +250,14 @@ enum MCP {
                 if m == .dark && now == .awake { return ("awake now, screen goes dark in 5 seconds", true) }
                 if now == m { return (status(), true) }
             }
-            return ("Moka did not switch to \(m.rawValue). Check that the app is running and the sudo rule is installed. \(status())", false)
+            return ("mokabar did not switch to \(m.rawValue). Check that the app is running and the sudo rule is installed. \(status())", false)
         default: return ("Unknown tool", false)
         }
     }
 
     /// The server process has the same executable: only the one without --mcp is the app.
     private static var appRunning: Bool {
-        SleepState.run("/usr/bin/pgrep", ["-f", "Moka.app/Contents/MacOS/Moka$"]).status == 0
+        SleepState.run("/usr/bin/pgrep", ["-f", "mokabar.app/Contents/MacOS/mokabar$"]).status == 0
     }
 
     private static func current() -> Mode {
@@ -532,7 +532,7 @@ struct OptionRow: View {
 struct QuitButton: View {
     @State private var hover = false
     var body: some View {
-        Button("Esci da Moka") { NSApp.terminate(nil) }
+        Button("Esci da mokabar") { NSApp.terminate(nil) }
             .buttonStyle(Press()).font(.system(size: 12))
             .foregroundStyle(hover ? .primary : .secondary)
             .pointerOnHover($hover)
