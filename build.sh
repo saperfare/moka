@@ -5,7 +5,7 @@ cd "${0:A:h}"
 app=$(mktemp -d)/mokabar.app  # outside Desktop: iCloud xattrs break codesign
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
 swiftc -O -target arm64-apple-macos14.0 -parse-as-library Moka.swift -o $app/Contents/MacOS/mokabar
-cp art/frames/*.png art/gurgle.wav $app/Contents/Resources/
+cp art/frames/*.png art/gurgle.wav art/closed.wav $app/Contents/Resources/
 icons=${app:h}/Moka.iconset && mkdir -p $icons
 $app/Contents/MacOS/mokabar --iconset $icons  # the app draws its own icon
 iconutil -c icns $icons -o $app/Contents/Resources/mokabar.icns
@@ -17,7 +17,7 @@ cat > $app/Contents/Info.plist <<EOF
   <key>CFBundleIdentifier</key><string>com.gengiord.moka</string>
   <key>CFBundleName</key><string>mokabar</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.8.2</string>
+  <key>CFBundleShortVersionString</key><string>1.9.0</string>
   <key>CFBundleIconFile</key><string>mokabar</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>

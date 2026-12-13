@@ -4,89 +4,203 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mokabar, il Mac resta sveglio anche a schermo chiuso</title>
-<meta name="description" content="mokabar è una piccola app per la barra dei menu del Mac: lo tiene acceso anche con lo schermo chiuso, così i lavori lunghi non si fermano.">
+<meta name="description" content="mokabar è una piccola app per la barra dei menu del Mac: lo tiene acceso anche con lo schermo chiuso, così download, render e agenti AI non si fermano.">
+<meta property="og:title" content="mokabar">
+<meta property="og:description" content="Il Mac resta sveglio anche a schermo chiuso. Una moka nella barra dei menu.">
+<meta property="og:image" content="https://mokabar.vercel.app/icon.png">
 <link rel="icon" href="icon.png">
 <style>
-  :root { --bg:#17120f; --card:#211a16; --line:#352a23; --text:#f3ece6; --mute:#b3a59a; --accent:#f0a14a; }
+  :root { --bg:#15100d; --card:#201914; --line:#342920; --text:#f5eee8; --mute:#b3a59a; --accent:#f0a14a; --night:#0b1024; }
   * { box-sizing:border-box; margin:0; }
-  html { scrollbar-color: var(--line) var(--bg); }
+  html { scroll-behavior:smooth; scrollbar-color:var(--line) var(--bg); }
   ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-track { background:var(--bg); }
-  ::-webkit-scrollbar-thumb { background:var(--line); border-radius:10px; }
+  ::-webkit-scrollbar-thumb { background:var(--line); border-radius:10px; } ::-webkit-scrollbar-thumb:hover { background:#4a3a30; }
   ::selection { background:var(--accent); color:var(--bg); }
-  body { background:radial-gradient(ellipse at 50% -10%, #3a2618 0%, var(--bg) 55%); background-color:var(--bg); color:var(--text);
+  body { background:radial-gradient(ellipse 80% 60% at 50% -10%, #3d2717 0%, var(--bg) 60%) var(--bg); color:var(--text);
          font:17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; min-height:100vh; }
-  main { max-width:760px; margin:0 auto; padding:64px 24px 48px; }
-  .hero { text-align:center; }
-  .hero img { width:200px; height:200px; }
-  h1 { font-size:56px; letter-spacing:-1.5px; line-height:1.05; margin-top:8px; }
-  .lead { color:var(--mute); font-size:20px; max-width:520px; margin:14px auto 28px; }
+  a { color:inherit; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 24px; }
+
+  nav { display:flex; align-items:center; justify-content:space-between; padding:20px 0; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; text-decoration:none; }
+  .brand img { width:32px; height:32px; }
+  nav .links { display:flex; gap:22px; font-size:15px; }
+  nav .links a { color:var(--mute); text-decoration:none; transition:color .15s; cursor:pointer; }
+  nav .links a:hover { color:var(--text); }
+
+  .hero { text-align:center; padding:40px 0 24px; }
+  .stage { position:relative; width:240px; height:240px; margin:0 auto; cursor:pointer; }
+  .stage::before { content:""; position:absolute; inset:18% 12% 0; background:radial-gradient(circle at 50% 85%, #f0a14a55, transparent 65%);
+                   filter:blur(18px); transition:opacity .3s; opacity:.6; }
+  .stage:hover::before { opacity:1; }
+  .stage img { position:relative; width:100%; height:100%; transition:transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .stage:hover img { transform:translateY(-6px) scale(1.04); }
+  h1 { font-size:64px; letter-spacing:-2px; line-height:1; margin-top:10px; }
+  .lead { color:var(--mute); font-size:21px; max-width:560px; margin:16px auto 30px; }
+  .cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
   .btn { display:inline-flex; align-items:center; gap:10px; background:var(--accent); color:#1b120a; font-weight:650; text-decoration:none;
          padding:14px 26px; border-radius:14px; cursor:pointer; border:0; font-size:17px; transition:transform .15s, background .15s; }
   .btn:hover { background:#ffb766; transform:translateY(-1px); }
-  .small { color:var(--mute); font-size:14px; margin-top:12px; }
-  h2 { font-size:26px; letter-spacing:-.5px; margin:64px 0 18px; }
-  .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-  .mode { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; transition:border-color .15s; }
-  .mode:hover { border-color:var(--accent); }
-  .mode b { display:block; font-size:18px; margin-bottom:4px; }
+  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  .btn.ghost:hover { background:var(--card); border-color:var(--accent); }
+  .small { color:var(--mute); font-size:14px; margin-top:14px; }
+
+  section { padding-top:72px; }
+  h2 { font-size:32px; letter-spacing:-.8px; margin-bottom:8px; }
+  .sub { color:var(--mute); margin-bottom:24px; }
+
+  .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .mode { background:var(--card); border:1px solid var(--line); border-radius:20px; overflow:hidden; transition:border-color .2s, transform .2s; cursor:pointer; }
+  .mode:hover { border-color:var(--accent); transform:translateY(-3px); }
+  .scene { position:relative; height:190px; display:flex; align-items:flex-end; justify-content:center; overflow:hidden; }
+  .scene img { position:relative; width:150px; height:150px; margin-bottom:12px; transition:transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .mode:hover .scene img { transform:translateY(-5px); }
+  .scene.rest { background:linear-gradient(#2a211b, #1d1612); }
+  .scene.awake { background:radial-gradient(circle at 50% 100%, #6b3a16 0%, #2a1a10 55%, #1d1612 100%); }
+  .scene.dark { background:radial-gradient(ellipse at 50% 120%, #1a2350 0%, var(--night) 70%); }
+  .scene.dark img { filter:brightness(.72) saturate(.7) hue-rotate(10deg); }
+  .moon { position:absolute; top:22px; right:30px; width:26px; height:26px; border-radius:50%; box-shadow:-7px 4px 0 0 #f4ecd0; transform:rotate(-20deg); }
+  .star { position:absolute; width:2px; height:2px; border-radius:50%; background:#fff; animation:tw 3s ease-in-out infinite; }
+  .shoot { position:absolute; top:30px; left:-60px; width:60px; height:1px; background:linear-gradient(90deg, transparent, #fff);
+           animation:shoot 7s linear infinite; animation-delay:2s; opacity:0; }
+  @keyframes tw { 0%,100% { opacity:.25; } 50% { opacity:1; } }
+  @keyframes shoot { 0% { transform:translate(0,0) rotate(18deg); opacity:0; } 2% { opacity:1; } 10% { transform:translate(320px,100px) rotate(18deg); opacity:0; } 100% { opacity:0; } }
+  .mode .txt { padding:18px 20px 22px; }
+  .mode b { display:block; font-size:19px; margin-bottom:4px; }
   .mode span { color:var(--mute); font-size:15px; }
-  ol { padding-left:22px; } ol li { margin:0 0 18px 4px; } ol li::marker { color:var(--accent); font-weight:700; }
-  .code { position:relative; margin-top:8px; background:#0f0b09; border:1px solid var(--line); border-radius:12px; padding:14px 92px 14px 16px;
+
+  .feats { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  .feat { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; transition:border-color .2s; }
+  .feat:hover { border-color:#4a3a30; }
+  .feat b { display:block; font-size:18px; margin-bottom:4px; }
+  .feat span { color:var(--mute); font-size:15px; }
+
+  ol { padding-left:22px; } ol li { margin:0 0 20px 4px; } ol li::marker { color:var(--accent); font-weight:700; }
+  .code { position:relative; margin-top:8px; background:#0e0a08; border:1px solid var(--line); border-radius:12px; padding:14px 92px 14px 16px;
           font:13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color:#e9d9c8; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
   .copy { position:absolute; top:8px; right:8px; background:var(--line); color:var(--text); border:0; border-radius:8px; padding:6px 12px;
           font-size:13px; cursor:pointer; transition:background .15s; }
   .copy:hover { background:#4a3a30; }
   .note { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; color:var(--mute); font-size:15px; margin-top:8px; }
-  footer { text-align:center; color:var(--mute); font-size:14px; padding:40px 0 8px; }
+
+  footer { margin-top:96px; border-top:1px solid var(--line); padding:36px 0 48px; display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; }
+  .credits { color:var(--mute); font-size:15px; line-height:1.8; }
+  .credits a { color:var(--text); text-decoration:none; border-bottom:1px solid var(--line); transition:border-color .15s; cursor:pointer; }
+  .credits a:hover { border-color:var(--accent); }
+  .aho { display:flex; align-items:center; gap:12px; color:var(--mute); font-size:14px; text-decoration:none; cursor:pointer; transition:opacity .15s; }
+  .aho img { height:30px; } .aho:hover { opacity:.75; }
+
+  .sound { position:fixed; right:18px; bottom:18px; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:999px;
+           padding:10px 16px; font-size:14px; cursor:pointer; transition:border-color .15s, background .15s; }
+  .sound:hover { border-color:var(--accent); }
   .toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,20px); opacity:0; background:var(--text); color:var(--bg);
            padding:10px 18px; border-radius:12px; font-size:15px; font-weight:600; transition:all .2s; pointer-events:none; }
   .toast.on { opacity:1; transform:translate(-50%,0); }
-  @media (max-width:640px) { h1 { font-size:40px; } .modes { grid-template-columns:1fr; } }
+  @media (max-width:760px) { h1 { font-size:46px; } .modes, .feats { grid-template-columns:1fr; } nav .links { display:none; } }
+  @media (prefers-reduced-motion:reduce) { .star, .shoot { animation:none; } }
 </style>
 </head>
 <body>
-<main>
-  <section class="hero">
-    <img src="moka.webp" alt="Una moka sul fornello" id="moka">
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="icon.png" alt="">mokabar</a>
+    <div class="links"><a href="#modalita">Modalità</a><a href="#installa">Installa</a><a href="#claude">Claude Code</a></div>
+  </nav>
+
+  <header class="hero">
+    <div class="stage" data-sound="gurgle"><img src="moka.webp" alt="Una moka sul fornello"></div>
     <h1>mokabar</h1>
     <p class="lead">Il Mac resta sveglio anche con lo schermo chiuso. Una moka nella barra dei menu, tre modalità, un clic.</p>
-    <a class="btn" href="mokabar.zip" download>Scarica mokabar 1.8.2</a>
+    <div class="cta">
+      <a class="btn" href="mokabar.zip" download>Scarica mokabar 1.9.0</a>
+      <a class="btn ghost" href="#installa">Come si installa</a>
+    </div>
     <p class="small">Mac con chip Apple (M1 o successivo), macOS 14 o più recente. Gratis.</p>
+  </header>
+
+  <section id="modalita">
+    <h2>Tre modalità</h2>
+    <p class="sub">Passa sopra le moke: ognuna ha il suo suono.</p>
+    <div class="modes">
+      <div class="mode" data-sound="closed">
+        <div class="scene rest"><img src="rest.png" alt="Moka chiusa"></div>
+        <div class="txt"><b>Riposo</b><span>Il Mac dorme come sempre quando chiudi lo schermo.</span></div>
+      </div>
+      <div class="mode" data-sound="gurgle">
+        <div class="scene awake"><img src="moka.webp" alt="Moka sul fornello acceso"></div>
+        <div class="txt"><b>Sveglio</b><span>Resta acceso a schermo chiuso: download, render e agenti AI continuano a lavorare.</span></div>
+      </div>
+      <div class="mode" data-sound="gurgle">
+        <div class="scene dark" id="sky"><div class="moon"></div><div class="shoot"></div><img src="moka.webp" alt="Moka sotto un cielo stellato"></div>
+        <div class="txt"><b>Al buio</b><span>Resta acceso con la luminosità a zero, dopo un conto alla rovescia di 5 secondi.</span></div>
+      </div>
+    </div>
   </section>
 
-  <h2>Tre modalità</h2>
-  <div class="modes">
-    <div class="mode"><b>Riposo</b><span>Il Mac dorme come sempre quando chiudi lo schermo.</span></div>
-    <div class="mode"><b>Sveglio</b><span>Resta acceso a schermo chiuso: download, render e agenti AI continuano a lavorare.</span></div>
-    <div class="mode"><b>Al buio</b><span>Resta acceso con la luminosità a zero, dopo un conto alla rovescia di 5 secondi.</span></div>
-  </div>
+  <section>
+    <h2>Piccola, ma fa il suo</h2>
+    <p class="sub">Niente finestre, niente impostazioni da cercare.</p>
+    <div class="feats">
+      <div class="feat"><b>Schermo chiuso, Mac acceso</b><span>Chiudi il portatile e i lavori lunghi vanno avanti: copie, render, build, agenti.</span></div>
+      <div class="feat"><b>Buio quando chiudi</b><span>Se vuoi, abbassa la luminosità a zero quando chiudi lo schermo e la rimette quando lo riapri.</span></div>
+      <div class="feat"><b>Parte con il Mac</b><span>Si avvia da sola al login, con un interruttore per spegnere questa opzione.</span></div>
+      <div class="feat"><b>Guidata da Claude</b><span>È anche un server MCP: Claude Code la accende e la spegne da solo quando serve.</span></div>
+    </div>
+  </section>
 
-  <h2>Installazione</h2>
-  <ol>
-    <li>Scarica lo zip, aprilo e sposta <b>mokabar.app</b> nella cartella Applicazioni.</li>
-    <li>L'app non è firmata con un certificato Apple. Apri il Terminale e incolla:
-      <div class="code">xattr -dr com.apple.quarantine /Applications/mokabar.app<button class="copy">Copia</button></div></li>
-    <li>Una volta sola, per cambiare modalità senza password. Il Terminale chiede la password del Mac e autorizza solo questi due comandi:
-      <div class="code">echo "$USER ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1" | sudo tee /etc/sudoers.d/pmset &gt;/dev/null &amp;&amp; sudo chmod 440 /etc/sudoers.d/pmset &amp;&amp; sudo visudo -cf /etc/sudoers.d/pmset<button class="copy">Copia</button></div></li>
-    <li>Apri mokabar: compare la moka nella barra dei menu.</li>
-  </ol>
-  <p class="note">Rimetti Riposo prima di chiudere il Mac nello zaino: acceso in uno spazio chiuso scalda e consuma batteria.</p>
+  <section id="installa">
+    <h2>Installazione</h2>
+    <p class="sub">Due minuti, una volta sola.</p>
+    <ol>
+      <li>Scarica lo zip, aprilo e sposta <b>mokabar.app</b> nella cartella Applicazioni.</li>
+      <li>L'app non è firmata con un certificato Apple. Apri il Terminale e incolla:
+        <div class="code">xattr -dr com.apple.quarantine /Applications/mokabar.app<button class="copy">Copia</button></div></li>
+      <li>Per cambiare modalità senza password. Il Terminale chiede la password del Mac e autorizza solo questi due comandi:
+        <div class="code">echo "$USER ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1" | sudo tee /etc/sudoers.d/pmset &gt;/dev/null &amp;&amp; sudo chmod 440 /etc/sudoers.d/pmset &amp;&amp; sudo visudo -cf /etc/sudoers.d/pmset<button class="copy">Copia</button></div></li>
+      <li>Apri mokabar: compare la moka nella barra dei menu.</li>
+    </ol>
+    <p class="note">Rimetti Riposo prima di chiudere il Mac nello zaino: acceso in uno spazio chiuso scalda e consuma batteria.</p>
+  </section>
 
-  <h2>Da Claude Code</h2>
-  <p>mokabar è anche un server MCP: Claude può accenderla e spegnerla da solo durante i lavori lunghi.</p>
-  <div class="code">claude mcp add --scope user moka -- /Applications/mokabar.app/Contents/MacOS/mokabar --mcp<button class="copy">Copia</button></div>
+  <section id="claude">
+    <h2>Da Claude Code</h2>
+    <p class="sub">mokabar è anche un server MCP: Claude può accenderla e spegnerla da solo durante i lavori lunghi.</p>
+    <div class="code">claude mcp add --scope user moka -- /Applications/mokabar.app/Contents/MacOS/mokabar --mcp<button class="copy">Copia</button></div>
+  </section>
 
-  <footer>Fatta con cura da saperfare</footer>
-</main>
+  <footer>
+    <div class="credits">
+      Ideata da <a href="https://gennarogiordano.com" target="_blank" rel="noopener">Gennaro Giordano</a>,
+      sviluppata con <a href="https://aho.vision" target="_blank" rel="noopener">aho</a>.<br>
+      Suono della moka: registrazione CC0 di <a href="https://bigsoundbank.com" target="_blank" rel="noopener">BigSoundBank</a>.
+    </div>
+    <a class="aho" href="https://aho.vision" target="_blank" rel="noopener">un progetto <img src="aho.svg" alt="aho"></a>
+  </footer>
+</div>
+<button class="sound" id="sound">Attiva il suono</button>
 <div class="toast" id="toast">Copiato</div>
 <script>
-  // browsers play sound only after the first click or key press on the page
-  const gurgle = new Audio("gurgle.wav"); gurgle.volume = 0.6;
-  document.getElementById("moka").addEventListener("mouseenter", () => { gurgle.currentTime = 0; gurgle.play().catch(() => {}); });
-  const toast = document.getElementById('toast');
-  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+  // browsers block audio until the first click on the page: the button (or any click) unlocks it
+  const sounds = { gurgle: Object.assign(new Audio("gurgle.wav"), { loop: true, volume: .6 }), closed: Object.assign(new Audio("closed.wav"), { volume: .7 }) };
+  const btn = document.getElementById("sound"); let on = false;
+  const unlock = () => { if (on) return; on = true; btn.textContent = "Suono attivo"; };
+  document.addEventListener("click", unlock, { once: true });
+  btn.onclick = () => { on ? (on = false, btn.textContent = "Attiva il suono", sounds.gurgle.pause()) : unlock(); };
+  document.querySelectorAll("[data-sound]").forEach(el => {
+    const a = sounds[el.dataset.sound];
+    el.addEventListener("mouseenter", () => { if (!on) return; a.currentTime = 0; a.play().catch(() => {}); });
+    el.addEventListener("mouseleave", () => { if (a.loop) a.pause(); });
+  });
+  const sky = document.getElementById("sky");
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement("i"); s.className = "star";
+    s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 70}%;animation-delay:${Math.random() * 3}s;opacity:${.3 + Math.random() * .7}`;
+    sky.prepend(s);
+  }
+  const toast = document.getElementById("toast");
+  document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", async () => {
     await navigator.clipboard.writeText(b.parentElement.firstChild.textContent.trim());
-    toast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('on'), 1400);
+    toast.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove("on"), 1400);
   }));
 </script>
 </body>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mokabar, il Mac resta sveglio anche a schermo chiuso</title>
+<meta name="description" content="mokabar è una piccola app per la barra dei menu del Mac: lo tiene acceso anche con lo schermo chiuso, così i lavori lunghi non si fermano.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg:#17120f; --card:#211a16; --line:#352a23; --text:#f3ece6; --mute:#b3a59a; --accent:#f0a14a; }
+  * { box-sizing:border-box; margin:0; }
+  html { scrollbar-color: var(--line) var(--bg); }
+  ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--line); border-radius:10px; }
+  ::selection { background:var(--accent); color:var(--bg); }
+  body { background:radial-gradient(ellipse at 50% -10%, #3a2618 0%, var(--bg) 55%); background-color:var(--bg); color:var(--text);
+         font:17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; min-height:100vh; }
+  main { max-width:760px; margin:0 auto; padding:64px 24px 48px; }
+  .hero { text-align:center; }
+  .hero img { width:200px; height:200px; }
+  h1 { font-size:56px; letter-spacing:-1.5px; line-height:1.05; margin-top:8px; }
+  .lead { color:var(--mute); font-size:20px; max-width:520px; margin:14px auto 28px; }
+  .btn { display:inline-flex; align-items:center; gap:10px; background:var(--accent); color:#1b120a; font-weight:650; text-decoration:none;
+         padding:14px 26px; border-radius:14px; cursor:pointer; border:0; font-size:17px; transition:transform .15s, background .15s; }
+  .btn:hover { background:#ffb766; transform:translateY(-1px); }
+  .small { color:var(--mute); font-size:14px; margin-top:12px; }
+  h2 { font-size:26px; letter-spacing:-.5px; margin:64px 0 18px; }
+  .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .mode { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; transition:border-color .15s; }
+  .mode:hover { border-color:var(--accent); }
+  .mode b { display:block; font-size:18px; margin-bottom:4px; }
+  .mode span { color:var(--mute); font-size:15px; }
+  ol { padding-left:22px; } ol li { margin:0 0 18px 4px; } ol li::marker { color:var(--accent); font-weight:700; }
+  .code { position:relative; margin-top:8px; background:#0f0b09; border:1px solid var(--line); border-radius:12px; padding:14px 92px 14px 16px;
+          font:13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color:#e9d9c8; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
+  .copy { position:absolute; top:8px; right:8px; background:var(--line); color:var(--text); border:0; border-radius:8px; padding:6px 12px;
+          font-size:13px; cursor:pointer; transition:background .15s; }
+  .copy:hover { background:#4a3a30; }
+  .note { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; color:var(--mute); font-size:15px; margin-top:8px; }
+  footer { text-align:center; color:var(--mute); font-size:14px; padding:40px 0 8px; }
+  .toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,20px); opacity:0; background:var(--text); color:var(--bg);
+           padding:10px 18px; border-radius:12px; font-size:15px; font-weight:600; transition:all .2s; pointer-events:none; }
+  .toast.on { opacity:1; transform:translate(-50%,0); }
+  @media (max-width:640px) { h1 { font-size:40px; } .modes { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <img src="moka.webp" alt="Una moka sul fornello" id="moka">
+    <h1>mokabar</h1>
+    <p class="lead">Il Mac resta sveglio anche con lo schermo chiuso. Una moka nella barra dei menu, tre modalità, un clic.</p>
+    <a class="btn" href="mokabar.zip" download>Scarica mokabar 1.8.2</a>
+    <p class="small">Mac con chip Apple (M1 o successivo), macOS 14 o più recente. Gratis.</p>
+  </section>
+
+  <h2>Tre modalità</h2>
+  <div class="modes">
+    <div class="mode"><b>Riposo</b><span>Il Mac dorme come sempre quando chiudi lo schermo.</span></div>
+    <div class="mode"><b>Sveglio</b><span>Resta acceso a schermo chiuso: download, render e agenti AI continuano a lavorare.</span></div>
+    <div class="mode"><b>Al buio</b><span>Resta acceso con la luminosità a zero, dopo un conto alla rovescia di 5 secondi.</span></div>
+  </div>
+
+  <h2>Installazione</h2>
+  <ol>
+    <li>Scarica lo zip, aprilo e sposta <b>mokabar.app</b> nella cartella Applicazioni.</li>
+    <li>L'app non è firmata con un certificato Apple. Apri il Terminale e incolla:
+      <div class="code">xattr -dr com.apple.quarantine /Applications/mokabar.app<button class="copy">Copia</button></div></li>
+    <li>Una volta sola, per cambiare modalità senza password. Il Terminale chiede la password del Mac e autorizza solo questi due comandi:
+      <div class="code">echo "$USER ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1" | sudo tee /etc/sudoers.d/pmset &gt;/dev/null &amp;&amp; sudo chmod 440 /etc/sudoers.d/pmset &amp;&amp; sudo visudo -cf /etc/sudoers.d/pmset<button class="copy">Copia</button></div></li>
+    <li>Apri mokabar: compare la moka nella barra dei menu.</li>
+  </ol>
+  <p class="note">Rimetti Riposo prima di chiudere il Mac nello zaino: acceso in uno spazio chiuso scalda e consuma batteria.</p>
+
+  <h2>Da Claude Code</h2>
+  <p>mokabar è anche un server MCP: Claude può accenderla e spegnerla da solo durante i lavori lunghi.</p>
+  <div class="code">claude mcp add --scope user moka -- /Applications/mokabar.app/Contents/MacOS/mokabar --mcp<button class="copy">Copia</button></div>
+
+  <footer>Fatta con cura da saperfare</footer>
+</main>
+<div class="toast" id="toast">Copiato</div>
+<script>
+  // browsers play sound only after the first click or key press on the page
+  const gurgle = new Audio("gurgle.wav"); gurgle.volume = 0.6;
+  document.getElementById("moka").addEventListener("mouseenter", () => { gurgle.currentTime = 0; gurgle.play().catch(() => {}); });
+  const toast = document.getElementById('toast');
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(b.parentElement.firstChild.textContent.trim());
+    toast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('on'), 1400);
+  }));
+</script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 (2026-12-13)
+- Hover sound loops while the pointer stays on the moka and stops when it leaves
+- Closed moka (Riposo) plays its own short sound
+- Landing page redesigned: mode scenes (starry sky for Al buio), features, sound toggle, credits to Gennaro Giordano and aho
+
 ## 1.8.2 (2026-12-13)
 - Hover sound is now a real moka pot gurgling (CC0 recording, BigSoundBank #0469) instead of the synthetic one
 

@@ -546,7 +546,12 @@ struct MokaFilm: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var pokes = 0
 
-    static let gurgle = Bundle.main.url(forResource: "gurgle", withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
+    static let gurgle: NSSound? = {
+        let s = Bundle.main.url(forResource: "gurgle", withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
+        s?.loops = true
+        return s
+    }()
+    static let closed = Bundle.main.url(forResource: "closed", withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
     static let rest = load("rest")
     static let loop = (0..<48).map { load(String(format: "loop-%02d", $0)) }
     static func load(_ name: String) -> NSImage {
@@ -575,7 +580,15 @@ struct MokaFilm: View {
                 CubicKeyframe(0, duration: 0.14)
             }
         }
-        .onHover { if $0 { pokes += 1; Self.gurgle?.stop(); Self.gurgle?.play() } }
+        .onHover { inside in
+            Self.gurgle?.stop()
+            guard inside else { return }
+            pokes += 1
+            // closed moka: one tap; on the stove: gurgle loops until the pointer leaves
+            if mode == .rest { Self.closed?.stop(); Self.closed?.play() } else { Self.gurgle?.play() }
+        }
+        .onChange(of: mode) { Self.gurgle?.stop() }
+        .onDisappear { Self.gurgle?.stop() }
         .accessibilityHidden(true)
     }
 
