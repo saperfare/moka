@@ -37,3 +37,12 @@ The animation frames are in `art/frames`. To redo them: `blender -b -P art/moka.
 ```
 
 Requires macOS 14+ and Xcode command line tools. Brightness uses the private DisplayServices framework, so a future macOS update may break it.
+
+## Landing page
+
+`site/` is the static download page, hosted on Vercel (account saperfare, project `moka`): https://moka-saperfare.vercel.app
+
+```sh
+ditto -c -k --keepParent ~/Applications/Moka.app site/Moka.zip   # zip is not in git
+cd site && vercel deploy --prod --yes
+```
