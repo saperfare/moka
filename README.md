@@ -40,7 +40,7 @@ Requires macOS 14+ and Xcode command line tools. Brightness uses the private Dis
 
 ## Landing page
 
-`site/` is the static download page, hosted on Vercel (account saperfare, project `moka`): https://moka-woad-zeta.vercel.app
+`site/` is the static download page, hosted on Vercel (account saperfare, project `moka`): https://mokabar.vercel.app
 
 ```sh
 ditto -c -k --keepParent ~/Applications/mokabar.app site/mokabar.zip   # zip is not in git
