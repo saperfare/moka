@@ -113,7 +113,7 @@
     <h1>mokabar</h1>
     <p class="lead">Il Mac resta sveglio anche con lo schermo chiuso. Una moka nella barra dei menu, tre modalità, un clic.</p>
     <div class="cta">
-      <a class="btn" href="mokabar.zip" download>Scarica mokabar 2.0.0</a>
+      <a class="btn" href="mokabar.zip" download>Scarica mokabar 2.0.1</a>
       <a class="btn ghost" href="#installa">Come si installa</a>
     </div>
     <p class="small">Mac con chip Apple (M1 o successivo), macOS 14 o più recente. Gratis.</p>
@@ -193,12 +193,28 @@
   const btn = document.getElementById("sound"); let on = false;
   const unlock = () => { if (on) return; on = true; btn.textContent = "Suono attivo"; };
   document.addEventListener("click", unlock, { once: true });
-  btn.onclick = () => { on ? (on = false, btn.textContent = "Attiva il suono", sounds.gurgle.pause()) : unlock(); };
+  btn.onclick = () => { on ? (on = false, btn.textContent = "Attiva il suono", fade(sounds.gurgle, 0, 300, () => sounds.gurgle.pause())) : unlock(); };
   document.querySelectorAll("[data-sound]").forEach(el => {
     const a = sounds[el.dataset.sound];
-    el.addEventListener("mouseenter", () => { if (!on) return; a.currentTime = 0; a.play().catch(() => {}); });
-    el.addEventListener("mouseleave", () => { if (a.loop) a.pause(); });
+    el.addEventListener("mouseenter", () => {
+      if (!on) return;
+      if (!a.loop) { a.currentTime = 0; a.play().catch(() => {}); return; }
+      if (a.paused) { a.volume = 0; a.play().catch(() => {}); }
+      fade(a, .6, 450);
+    });
+    el.addEventListener("mouseleave", () => { if (a.loop && !a.paused) fade(a, 0, 600, () => a.pause()); });
   });
+  // volume ramp with smoothstep; a new ramp replaces the running one, so re-entering never restarts the loop
+  function fade(a, target, ms, done) {
+    cancelAnimationFrame(a.ramp);
+    const from = a.volume, t0 = performance.now(), dur = ms * Math.abs(target - from) / .6 || 1;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      a.volume = from + (target - from) * k * k * (3 - 2 * k);
+      if (k < 1) a.ramp = requestAnimationFrame(step); else done && done();
+    };
+    a.ramp = requestAnimationFrame(step);
+  }
   const sky = document.getElementById("sky");
   for (let i = 0; i < 40; i++) {
     const s = document.createElement("i"); s.className = "star";

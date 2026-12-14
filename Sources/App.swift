@@ -430,11 +430,7 @@ struct MokaFilm: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var pokes = 0
 
-    static let gurgle: NSSound? = {
-        let s = Bundle.main.url(forResource: "gurgle", withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
-        s?.loops = true
-        return s
-    }()
+    static let gurgle = FadingLoop("gurgle")
     static let closed = Bundle.main.url(forResource: "closed", withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
     static let rest = load("rest")
     static let loop = (0..<48).map { load(String(format: "loop-%02d", $0)) }
@@ -465,14 +461,13 @@ struct MokaFilm: View {
             }
         }
         .onHover { inside in
-            Self.gurgle?.stop()
-            guard inside else { return }
+            guard inside else { return Self.gurgle.fadeOut() }
             pokes += 1
-            // closed moka: one tap; on the stove: gurgle loops until the pointer leaves
-            if mode == .rest { Self.closed?.stop(); Self.closed?.play() } else { Self.gurgle?.play() }
+            // closed moka: one tap; on the stove: gurgle fades in, loops, fades out when the pointer leaves
+            if mode == .rest { Self.closed?.stop(); Self.closed?.play() } else { Self.gurgle.fadeIn() }
         }
-        .onChange(of: mode) { Self.gurgle?.stop() }
-        .onDisappear { Self.gurgle?.stop() }
+        .onChange(of: mode) { Self.gurgle.fadeOut() }
+        .onDisappear { Self.gurgle.fadeOut() }
         .accessibilityHidden(true)
     }
 
@@ -606,5 +601,42 @@ enum Render {
             if let rep { host.cacheDisplay(in: host.bounds, to: rep) }
             save(rep, "\(dir)/panel-\(look == .aqua ? "light" : "dark").png")
         }
+    }
+}
+
+/// A looping sound that fades in and out instead of starting and stopping hard.
+/// Re-entering during a fade out picks up from the current volume, without restarting the loop.
+final class FadingLoop {
+    private let sound: NSSound?
+    private var timer: Timer?
+    private let fadeInTime = 0.45, fadeOutTime = 0.6
+
+    init(_ name: String) {
+        sound = Bundle.main.url(forResource: name, withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
+        sound?.loops = true
+    }
+
+    func fadeIn() {
+        guard let s = sound else { return }
+        if !s.isPlaying { s.volume = 0; s.play() }
+        ramp(to: 1, over: fadeInTime)
+    }
+
+    func fadeOut() {
+        guard let s = sound, s.isPlaying else { return }
+        ramp(to: 0, over: fadeOutTime) { s.stop() }
+    }
+
+    private func ramp(to target: Float, over seconds: Double, then done: (() -> Void)? = nil) {
+        guard let s = sound else { return }
+        timer?.invalidate()
+        let start = s.volume, step = 1.0 / 60, began = Date()
+        let t = Timer(timeInterval: step, repeats: true) { [weak self] t in
+            let k = min(1, Date().timeIntervalSince(began) / max(seconds * Double(abs(target - start)), step))
+            s.volume = start + (target - start) * Float(k * k * (3 - 2 * k))  // smoothstep
+            if k >= 1 { t.invalidate(); self?.timer = nil; done?() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
     }
 }

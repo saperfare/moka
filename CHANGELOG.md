@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.1 (2026-12-14)
+- Hover gurgle fades in (0.45 s) and out (0.6 s) in the app and on the site; re-entering during the fade out resumes without restarting
+
 ## 2.0.0 (2026-12-14)
 - Engine split from the interface: `Sources/Core.swift` holds every system call, the app, CLI and MCP server sit on top of it
 - New CLI: `mokabar awake | dark | rest | toggle | status [--json] | version`, linked into PATH by build.sh
