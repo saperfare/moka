@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 (2026-12-14)
+- Engine split from the interface: `Sources/Core.swift` holds every system call, the app, CLI and MCP server sit on top of it
+- New CLI: `mokabar awake | dark | rest | toggle | status [--json] | version`, linked into PATH by build.sh
+- Raycast script commands in `raycast/`: Sveglio, Al buio, Riposo, Accendi o spegni, Stato
+- MCP server moved to `Sources/MCP.swift`, same tools (`moka_status`, `moka_set`), reports the real version
+
 ## 1.9.0 (2026-12-13)
 - Hover sound loops while the pointer stays on the moka and stops when it leaves
 - Closed moka (Riposo) plays its own short sound

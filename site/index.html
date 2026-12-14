@@ -74,6 +74,7 @@
   .feat:hover { border-color:#4a3a30; }
   .feat b { display:block; font-size:18px; margin-bottom:4px; }
   .feat span { color:var(--mute); font-size:15px; }
+  .feat code { font:13px ui-monospace, "SF Mono", Menlo, monospace; color:#e9d9c8; background:#0e0a08; padding:1px 6px; border-radius:6px; }
 
   ol { padding-left:22px; } ol li { margin:0 0 20px 4px; } ol li::marker { color:var(--accent); font-weight:700; }
   .code { position:relative; margin-top:8px; background:#0e0a08; border:1px solid var(--line); border-radius:12px; padding:14px 92px 14px 16px;
@@ -104,7 +105,7 @@
 <div class="wrap">
   <nav>
     <a class="brand" href="#"><img src="icon.png" alt="">mokabar</a>
-    <div class="links"><a href="#modalita">Modalità</a><a href="#installa">Installa</a><a href="#claude">Claude Code</a></div>
+    <div class="links"><a href="#modalita">Modalità</a><a href="#installa">Installa</a><a href="#comandi">Terminale e Raycast</a></div>
   </nav>
 
   <header class="hero">
@@ -112,7 +113,7 @@
     <h1>mokabar</h1>
     <p class="lead">Il Mac resta sveglio anche con lo schermo chiuso. Una moka nella barra dei menu, tre modalità, un clic.</p>
     <div class="cta">
-      <a class="btn" href="mokabar.zip" download>Scarica mokabar 1.9.0</a>
+      <a class="btn" href="mokabar.zip" download>Scarica mokabar 2.0.0</a>
       <a class="btn ghost" href="#installa">Come si installa</a>
     </div>
     <p class="small">Mac con chip Apple (M1 o successivo), macOS 14 o più recente. Gratis.</p>
@@ -162,10 +163,17 @@
     <p class="note">Rimetti Riposo prima di chiudere il Mac nello zaino: acceso in uno spazio chiuso scalda e consuma batteria.</p>
   </section>
 
-  <section id="claude">
-    <h2>Da Claude Code</h2>
-    <p class="sub">mokabar è anche un server MCP: Claude può accenderla e spegnerla da solo durante i lavori lunghi.</p>
-    <div class="code">claude mcp add --scope user moka -- /Applications/mokabar.app/Contents/MacOS/mokabar --mcp<button class="copy">Copia</button></div>
+  <section id="comandi">
+    <h2>Terminale, Raycast e Claude</h2>
+    <p class="sub">Un solo motore, tante porte d'ingresso. La moka nella barra dei menu è solo una di queste.</p>
+    <div class="feats">
+      <div class="feat"><b>Dal Terminale</b><span>Collega il comando una volta, poi usa <code>mokabar awake</code>, <code>dark</code>, <code>rest</code>, <code>toggle</code> o <code>status</code>. Con <code>--json</code> lo leggono anche gli script.</span>
+        <div class="code">sudo ln -sf /Applications/mokabar.app/Contents/MacOS/mokabar /usr/local/bin/mokabar<button class="copy">Copia</button></div></div>
+      <div class="feat"><b>Da Raycast</b><span>Cinque comandi pronti: Sveglio, Al buio, Riposo, Accendi o spegni, Stato. Scarica la cartella e aggiungila in Raycast, Script Commands.</span>
+        <p style="margin-top:14px"><a class="btn ghost" href="mokabar-raycast.zip" download>Scarica i comandi Raycast</a></p></div>
+    </div>
+    <div class="feat" style="margin-top:16px"><b>Da Claude Code</b><span>mokabar è anche un server MCP: Claude la accende e la spegne da solo durante i lavori lunghi.</span>
+      <div class="code">claude mcp add --scope user moka -- /Applications/mokabar.app/Contents/MacOS/mokabar --mcp<button class="copy">Copia</button></div></div>
   </section>
 
   <footer>
