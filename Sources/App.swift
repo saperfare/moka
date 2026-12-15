@@ -36,7 +36,7 @@ extension Mode {
         switch self {
         case .rest: "A schermo chiuso il Mac va in stop"
         case .awake: "Il Mac lavora anche a schermo chiuso"
-        case .dark: "Luminosità a zero, il Mac lavora"
+        case .dark: "Schermi al buio, il Mac lavora"
         }
     }
     var symbol: String {
@@ -129,6 +129,8 @@ final class SleepState: ObservableObject {
 
         // Derived from the real brightness: follows `moka dark` from the terminal and the brightness keys
         if !lidClosed { dark = awake && (Brightness.get() ?? 1) < 0.01 }
+        // External monitors follow dark mode; reapplied every tick for monitors plugged in meanwhile
+        if dark || Externals.black { Externals.setBlack(dark) }
     }
     private var savedBrightness: Float?
     private var brightnessBeforeDark: Float?
@@ -140,7 +142,9 @@ final class SleepState: ObservableObject {
             guard awake else { return }
             if let b = Brightness.get(), b > 0 { brightnessBeforeDark = b }
             Brightness.set(0)
+            Externals.setBlack(true)
         } else {
+            Externals.setBlack(false)
             Brightness.set(brightnessBeforeDark ?? 0.5)
             brightnessBeforeDark = nil
         }

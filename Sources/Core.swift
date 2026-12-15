@@ -105,12 +105,7 @@ enum Brightness {
     private typealias Set = @convention(c) (UInt32, Float) -> Int32
     private static let lib = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_NOW)
 
-    private static var builtin: CGDirectDisplayID? {
-        var ids = [CGDirectDisplayID](repeating: 0, count: 8)
-        var n: UInt32 = 0
-        CGGetOnlineDisplayList(8, &ids, &n)
-        return ids.prefix(Int(n)).first { CGDisplayIsBuiltin($0) != 0 }
-    }
+    private static var builtin: CGDirectDisplayID? { Externals.online().first { CGDisplayIsBuiltin($0) != 0 } }
 
     static func get() -> Float? {
         guard let id = builtin, let f = dlsym(lib, "DisplayServicesGetBrightness") else { return nil }
@@ -121,5 +116,31 @@ enum Brightness {
     static func set(_ v: Float) {
         guard let id = builtin, let f = dlsym(lib, "DisplayServicesSetBrightness") else { return }
         _ = unsafeBitCast(f, to: Set.self)(id, v)
+    }
+}
+
+/// External monitors in dark mode: no brightness API works on all of them, so the picture goes black
+/// through the gamma table. The system drops it by itself when the app quits.
+// ponytail: gamma black, the monitor backlight stays on; real power off needs DDC (IOAVService), add if it matters
+enum Externals {
+    private(set) static var black = false
+
+    static func online() -> [CGDirectDisplayID] {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var n: UInt32 = 0
+        CGGetOnlineDisplayList(16, &ids, &n)
+        return Array(ids.prefix(Int(n)))
+    }
+
+    /// Safe to call again: a monitor plugged in while dark goes black at the next call.
+    static func setBlack(_ on: Bool) {
+        if on {
+            for id in online() where CGDisplayIsBuiltin(id) == 0 {
+                CGSetDisplayTransferByFormula(id, 0, 0, 1, 0, 0, 1, 0, 0, 1)  // max 0 on every channel
+            }
+        } else if black {
+            CGDisplayRestoreColorSyncSettings()
+        }
+        black = on
     }
 }

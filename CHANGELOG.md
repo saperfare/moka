@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.0 (2026-12-15)
+- Al buio also blacks out external monitors (gamma table, works on any monitor), restored when leaving dark or quitting the app; monitors plugged in while dark go black within 3 seconds
+
 ## 2.0.1 (2026-12-14)
 - Hover gurgle fades in (0.45 s) and out (0.6 s) in the app and on the site; re-entering during the fade out resumes without restarting
 
