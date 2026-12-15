@@ -130,7 +130,7 @@ final class SleepState: ObservableObject {
         // Derived from the real brightness: follows `moka dark` from the terminal and the brightness keys
         if !lidClosed { dark = awake && (Brightness.get() ?? 1) < 0.01 }
         // External monitors follow dark mode; reapplied every tick for monitors plugged in meanwhile
-        if dark || Externals.black { Externals.setBlack(dark) }
+        if dark { Externals.keepDark() } else if Externals.applied != nil { Externals.leaveDark() }
     }
     private var savedBrightness: Float?
     private var brightnessBeforeDark: Float?
@@ -142,9 +142,9 @@ final class SleepState: ObservableObject {
             guard awake else { return }
             if let b = Brightness.get(), b > 0 { brightnessBeforeDark = b }
             Brightness.set(0)
-            Externals.setBlack(true)
+            Externals.enterDark()
         } else {
-            Externals.setBlack(false)
+            Externals.leaveDark()
             Brightness.set(brightnessBeforeDark ?? 0.5)
             brightnessBeforeDark = nil
         }
@@ -189,6 +189,8 @@ struct Panel: View {
                     }
                     .transition(.opacity)
                 }
+                ExternalRow()
+                Divider().padding(.leading, 38)
                 OptionRow(symbol: "power", title: "Avvia al login", isOn: $atLogin)
             }
             .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
@@ -413,6 +415,35 @@ struct OptionRow: View {
         .background(Color.primary.opacity(hover ? 0.05 : 0), in: .rect(cornerRadius: 10))
         .contentShape(.rect)
         .onTapGesture { isOn.toggle() }
+        .pointerOnHover($hover)
+    }
+}
+
+/// What Al buio does to external monitors.
+struct ExternalRow: View {
+    @AppStorage("externals") private var choice = ExternalMode.off
+    @State private var hover = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "display.2").foregroundStyle(choice == .keep ? .secondary : Color.coffee).frame(width: 20)
+            Text("Monitor esterni").font(.system(size: 12))
+            Spacer(minLength: 4)
+            Menu {
+                Picker("Monitor esterni", selection: $choice) {
+                    ForEach(ExternalMode.allCases, id: \.self) { m in
+                        Text(m.label).tag(m)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Text(choice.label).font(.system(size: 11))
+            }
+            .menuStyle(.borderlessButton).fixedSize()
+        }
+        .padding(.horizontal, 10).frame(height: 34)
+        .background(Color.primary.opacity(hover ? 0.05 : 0), in: .rect(cornerRadius: 10))
+        .help(choice.detail)
         .pointerOnHover($hover)
     }
 }

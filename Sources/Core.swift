@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import IOKit
 
 // The engine: everything that touches the system. No UI here, so the app, the CLI, the MCP server
 // and the Raycast commands all share one implementation.
@@ -119,11 +120,36 @@ enum Brightness {
     }
 }
 
-/// External monitors in dark mode: no brightness API works on all of them, so the picture goes black
-/// through the gamma table. The system drops it by itself when the app quits.
-// ponytail: gamma black, the monitor backlight stays on; real power off needs DDC (IOAVService), add if it matters
+/// What dark mode does to external monitors, chosen in the panel.
+enum ExternalMode: String, CaseIterable {
+    case off, sleep, black, keep
+
+    var label: String {
+        switch self {
+        case .off: "Spegni"
+        case .sleep: "Sospendi schermi"
+        case .black: "Solo nero"
+        case .keep: "Lascia accesi"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .off: "Spegne il monitor via DDC; se non risponde, sospende gli schermi"
+        case .sleep: "Spegne tutti gli schermi, al ritorno può chiedere la password"
+        case .black: "Immagine nera, il monitor resta acceso"
+        case .keep: "Il buio vale solo per lo schermo del Mac"
+        }
+    }
+
+    static var current: ExternalMode {
+        UserDefaults.standard.string(forKey: "externals").flatMap(ExternalMode.init(rawValue:)) ?? .off
+    }
+}
+
 enum Externals {
-    private(set) static var black = false
+    /// The method in use while dark, nil when the monitors are untouched.
+    private(set) static var applied: ExternalMode?
 
     static func online() -> [CGDirectDisplayID] {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
@@ -132,15 +158,72 @@ enum Externals {
         return Array(ids.prefix(Int(n)))
     }
 
-    /// Safe to call again: a monitor plugged in while dark goes black at the next call.
-    static func setBlack(_ on: Bool) {
-        if on {
-            for id in online() where CGDisplayIsBuiltin(id) == 0 {
-                CGSetDisplayTransferByFormula(id, 0, 0, 1, 0, 0, 1, 0, 0, 1)  // max 0 on every channel
-            }
-        } else if black {
-            CGDisplayRestoreColorSyncSettings()
+    static var connected: Bool { online().contains { CGDisplayIsBuiltin($0) == 0 } }
+
+    static func enterDark() {
+        guard connected else { return }
+        var m = ExternalMode.current
+        if m == .off && !DDC.setPower(on: false) { m = .sleep }  // monitor without DDC: fallback
+        switch m {
+        case .sleep: Engine.run("/usr/bin/pmset", ["displaysleepnow"])
+        case .black: blackGamma()
+        case .off, .keep: break
         }
-        black = on
+        applied = m == .keep ? nil : m
+    }
+
+    static func leaveDark() {
+        switch applied {
+        case .off: DDC.setPower(on: true)
+        case .sleep: Engine.run("/usr/bin/caffeinate", ["-u", "-t", "1"])  // wake the displays
+        case .black: CGDisplayRestoreColorSyncSettings()
+        case .keep, nil: break
+        }
+        applied = nil
+    }
+
+    /// Only the gamma is reapplied while dark (a monitor plugged in meanwhile, a reset by the system):
+    /// repeating DDC or display sleep would turn off monitors the user just woke up.
+    static func keepDark() { if applied == .black { blackGamma() } }
+
+    // ponytail: gamma black, the backlight stays on; the system drops it when the app quits
+    private static func blackGamma() {
+        for id in online() where CGDisplayIsBuiltin(id) == 0 {
+            CGSetDisplayTransferByFormula(id, 0, 0, 1, 0, 0, 1, 0, 0, 1)  // max 0 on every channel
+        }
+    }
+}
+
+/// DDC/CI over the Apple Silicon display services (same private calls as m1ddc and MonitorControl).
+// ponytail: writes to every external DCPAVServiceProxy at chip 0x37; MCDP29xx bridges (0xB7) and
+// per-display matching are skipped, add them if a monitor ignores the command
+enum DDC {
+    private typealias Create = @convention(c) (CFAllocator?, io_service_t) -> Unmanaged<CFTypeRef>?
+    private typealias Write = @convention(c) (CFTypeRef, UInt32, UInt32, UnsafeMutableRawPointer, UInt32) -> Int32
+    private static let lib = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
+
+    /// VCP 0xD6 power mode: 1 on, 4 off (DPMS). Returns false when no external monitor took the write.
+    @discardableResult
+    static func setPower(on: Bool) -> Bool {
+        guard let c = dlsym(lib, "IOAVServiceCreateWithService"), let w = dlsym(lib, "IOAVServiceWriteI2C") else { return false }
+        let create = unsafeBitCast(c, to: Create.self), write = unsafeBitCast(w, to: Write.self)
+        var iter: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("DCPAVServiceProxy"), &iter) == KERN_SUCCESS else { return false }
+        defer { IOObjectRelease(iter) }
+        var done = false
+        while case let s = IOIteratorNext(iter), s != 0 {
+            defer { IOObjectRelease(s) }
+            let loc = IORegistryEntryCreateCFProperty(s, "Location" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String
+            guard loc == "External", let av = create(kCFAllocatorDefault, s)?.takeRetainedValue() else { continue }
+            var d: [UInt8] = [0x84, 0x03, 0xD6, 0x00, on ? 1 : 4, 0]
+            d[5] = d[0..<5].reduce(0x6E ^ 0x51, ^)
+            var ok = true
+            for _ in 0..<2 {  // m1ddc sends every write twice, 10 ms apart
+                usleep(10_000)
+                ok = write(av, 0x37, 0x51, &d, UInt32(d.count)) == 0 && ok
+            }
+            done = done || ok
+        }
+        return done
     }
 }

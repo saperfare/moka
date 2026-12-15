@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 (2026-12-15)
+- Al buio turns external monitors off through DDC (VCP 0xD6), back on when leaving dark
+- Monitors that do not answer DDC fall back to display sleep (`pmset displaysleepnow`)
+- New panel setting "Monitor esterni": Spegni (default), Sospendi schermi, Solo nero, Lascia accesi
+
 ## 2.1.0 (2026-12-15)
 - Al buio also blacks out external monitors (gamma table, works on any monitor), restored when leaving dark or quitting the app; monitors plugged in while dark go black within 3 seconds
 

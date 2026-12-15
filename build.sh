@@ -17,7 +17,7 @@ cat > $app/Contents/Info.plist <<EOF
   <key>CFBundleIdentifier</key><string>com.gengiord.moka</string>
   <key>CFBundleName</key><string>mokabar</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.1.0</string>
+  <key>CFBundleShortVersionString</key><string>2.2.0</string>
   <key>CFBundleIconFile</key><string>mokabar</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
